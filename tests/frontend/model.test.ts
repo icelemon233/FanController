@@ -1,3 +1,4 @@
+import { sensorText } from '../../src/features/fans/model.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createDemoSnapshot } from '../../src/features/fans/api/demoData.ts';
@@ -81,4 +82,15 @@ test('form validation rejects unsafe ranges, descending curves and missing sourc
     }) ?? '',
     /不能低于/,
   );
+});
+
+test('sensor units distinguish watts, load, RPM and missing readings', () => {
+  assert.equal(sensorText('Power', 134), '134.0 W');
+  assert.equal(sensorText('Temperature', 75), '75.0 °C');
+  assert.equal(sensorText('Voltage', 1.3), '1.3 V');
+  assert.equal(sensorText('Load', 85), '85.0 %');
+  assert.equal(sensorText('Fan', 0), '0 RPM');
+  assert.equal(sensorText('Power', null), '—');
+  assert.equal(sensorText('Power', Number.NaN), '—');
+  assert.equal(sensorText('Other', 25), '25.0');
 });

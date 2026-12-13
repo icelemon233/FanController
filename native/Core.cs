@@ -106,7 +106,7 @@ namespace CinnaFanCon
         [DataMember] public double? Value;
         [DataMember] public DateTime Time;
         public string Label { get { return Device+" · "+Name; } }
-        public string Display { get { return !Value.HasValue ? "—" : Value.Value.ToString(Kind=="Fan" ? "0" : "0.0")+(Kind=="Fan" ? " RPM" : Kind=="Temperature" ? " °C" : Kind=="Power" ? " W" : Kind=="Voltage" ? " V" : " %"); } }
+        public string Display { get { return !Value.HasValue ? "—" : Value.Value.ToString(Kind=="Fan" ? "0" : "0.0")+(Kind=="Fan" ? " RPM" : Kind=="Temperature" ? " °C" : " %"); } }
         public bool IsFresh(DateTime now) { return Value.HasValue && Numbers.Finite(Value.Value) && (now-Time).TotalSeconds <= 3 && (now-Time).TotalSeconds >= -1; }
     }
 

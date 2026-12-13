@@ -410,6 +410,10 @@
 .wheel-dial[data-turning="true"] {
   cursor: grabbing;
 }
+/* The hub carries the keyboard focus ring, keeping the scale uncovered. */
+.wheel-dial:focus-visible {
+  outline: none;
+}
 .wheel-dial:focus-visible .hub,
 .dial:focus-visible {
   outline: 3px solid var(--cn-accent);

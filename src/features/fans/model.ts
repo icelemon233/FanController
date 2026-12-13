@@ -101,6 +101,21 @@ export function preset(mode: CoolingMode): CurvePoint[] {
         : [30, 40, 55, 75, 100];
   return [30, 45, 60, 75, 85].map((Temperature, i) => ({ Temperature, Duty: duties[i] ?? 100 }));
 }
+export function sensorText(kind: string, value: number | null): string {
+  if (value === null || !Number.isFinite(value)) return '—';
+  const units: Record<string, string> = {
+    Fan: 'RPM',
+    Temperature: '°C',
+    Power: 'W',
+    Voltage: 'V',
+    Load: '%',
+    Control: '%',
+  };
+  const unit = Object.hasOwn(units, kind) ? units[kind] : '';
+  const rounded = value.toFixed(kind === 'Fan' ? 0 : 1);
+  return unit ? rounded + ' ' + unit : rounded;
+}
+
 export function dateValue(value: string): number {
   const ms = /\/Date\((-?\d+)/.exec(value);
   return ms ? Number(ms[1]) : Date.parse(value);

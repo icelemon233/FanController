@@ -1,7 +1,7 @@
 import { Alert, Card, Empty, Input, Select, Space, Table, Typography } from 'antd';
 import { useState } from 'react';
 import { useFanControl } from './FanControlProvider.tsx';
-import { dateValue, gpuName, type Sensor } from './model.ts';
+import { dateValue, gpuName, sensorText, type Sensor } from './model.ts';
 
 const kindLabels: Record<string, string> = {
   Temperature: '温度',
@@ -104,20 +104,8 @@ export default function FanSensors() {
                   age < -1000
                 )
                   return <Typography.Text type="secondary">—</Typography.Text>;
-                const unit =
-                  sensor.Kind === 'Fan'
-                    ? 'RPM'
-                    : sensor.Kind === 'Temperature'
-                      ? '°C'
-                      : sensor.Kind === 'Power'
-                        ? 'W'
-                        : sensor.Kind === 'Voltage'
-                          ? 'V'
-                          : '%';
                 return (
-                  <span className="tabular-number">
-                    {sensor.Value.toFixed(sensor.Kind === 'Fan' ? 0 : 1)} {unit}
-                  </span>
+                  <span className="tabular-number">{sensorText(sensor.Kind, sensor.Value)}</span>
                 );
               },
             },
