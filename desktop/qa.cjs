@@ -56,7 +56,7 @@ async function checkRecovery(window, client) {
     activeProfiles(),
     profiles.filter((profile) => profile.Mode !== 0),
   );
-  await click('[data-testid="app-settings"]');
+  await click('[data-testid="nav-settings"]');
   await click('#resume-on-startup');
   assert.equal(
     await contents.executeJavaScript("localStorage.getItem('cinna-fancon-startup-plan')"),

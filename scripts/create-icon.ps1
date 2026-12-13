@@ -40,28 +40,12 @@ $fanInstallerImages=@(
   [ordered]@{file='installer-sidebar.bmp';width=164;height=314;iconSize=148;left=8;top=58;radius=32},
   [ordered]@{file='installer-header.bmp';width=150;height=57;iconSize=48;left=98;top=4;radius=11}
 )
-$fanImages=[Collections.Generic.List[byte[]]]::new()
-$fanSizes=@(16,20,24,32,40,48,64,96,128,256)
+# Keep the small-size optical drawings embedded in the signed-off ICO.
+& node (Join-Path $PSScriptRoot 'cinna-icons.mjs')
+if($LASTEXITCODE -ne 0){throw 'The reviewed icon set does not match the project.'}
 $fanOriginal=[Drawing.Image]::FromFile($fanSource)
 try {
-  if($fanOriginal.Width -ne $fanOriginal.Height -or $fanOriginal.Width -lt 256){throw 'The Cinna icon source must be square and at least 256 pixels wide.'}
-  foreach($fanSize in $fanSizes){
-    $fanBitmap=[Drawing.Bitmap]::new($fanSize,$fanSize,[Drawing.Imaging.PixelFormat]::Format32bppArgb)
-    $fanGraphics=[Drawing.Graphics]::FromImage($fanBitmap)
-    $fanAttributes=[Drawing.Imaging.ImageAttributes]::new()
-    $fanStream=[IO.MemoryStream]::new()
-    try {
-      $fanGraphics.Clear([Drawing.Color]::Transparent)
-      $fanGraphics.CompositingMode=[Drawing.Drawing2D.CompositingMode]::SourceCopy
-      $fanGraphics.CompositingQuality=[Drawing.Drawing2D.CompositingQuality]::HighQuality
-      $fanGraphics.InterpolationMode=[Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
-      $fanGraphics.PixelOffsetMode=[Drawing.Drawing2D.PixelOffsetMode]::HighQuality
-      $fanAttributes.SetWrapMode([Drawing.Drawing2D.WrapMode]::TileFlipXY)
-      $fanGraphics.DrawImage($fanOriginal,[Drawing.Rectangle]::new(0,0,$fanSize,$fanSize),0,0,$fanOriginal.Width,$fanOriginal.Height,[Drawing.GraphicsUnit]::Pixel,$fanAttributes)
-      $fanBitmap.Save($fanStream,[Drawing.Imaging.ImageFormat]::Png)
-      $fanImages.Add($fanStream.ToArray())
-    } finally {$fanStream.Dispose();$fanAttributes.Dispose();$fanGraphics.Dispose();$fanBitmap.Dispose()}
-  }
+  if($fanOriginal.Width -ne 512 -or $fanOriginal.Height -ne 512){throw 'Expected a 512 px FanController mark.'}
   foreach($fanInstallerImage in $fanInstallerImages){
     $fanInstallerPath=Join-Path $fanInstallerFolder $fanInstallerImage.file
     Write-FanInstallerBitmap -Source $fanOriginal -Path $fanInstallerPath -Width $fanInstallerImage.width -Height $fanInstallerImage.height -IconSize $fanInstallerImage.iconSize -Left $fanInstallerImage.left -Top $fanInstallerImage.top -Radius $fanInstallerImage.radius
@@ -76,19 +60,4 @@ $fanInstallerManifest=[ordered]@{
   files=$fanInstallerImages
 }
 $fanInstallerManifest | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $fanInstallerFolder 'brand.json') -Encoding utf8NoBOM
-$fanFile=[IO.File]::Create((Join-Path $fanNativeFolder 'app.ico'))
-$fanWriter=[IO.BinaryWriter]::new($fanFile)
-try {
-  $fanWriter.Write([uint16]0);$fanWriter.Write([uint16]1);$fanWriter.Write([uint16]$fanSizes.Count)
-  $fanOffset=6+16*$fanSizes.Count
-  for($fanIndex=0;$fanIndex -lt $fanSizes.Count;$fanIndex++){
-    $fanDimension=if($fanSizes[$fanIndex] -eq 256){0}else{$fanSizes[$fanIndex]}
-    $fanWriter.Write([byte]$fanDimension);$fanWriter.Write([byte]$fanDimension)
-    $fanWriter.Write([byte]0);$fanWriter.Write([byte]0);$fanWriter.Write([uint16]1);$fanWriter.Write([uint16]32)
-    $fanWriter.Write([uint32]$fanImages[$fanIndex].Length);$fanWriter.Write([uint32]$fanOffset)
-    $fanOffset+=$fanImages[$fanIndex].Length
-  }
-  foreach($fanImage in $fanImages){$fanWriter.Write($fanImage)}
-} finally {$fanWriter.Dispose()}
-Copy-Item -LiteralPath $fanSource -Destination (Join-Path $fanWebFolder 'app-icon.png') -Force
-Write-Output ('Generated Cinna app icons: '+($fanSizes -join ', ')+' px, frontend PNG, and installer branding.')
+Write-Output 'Verified FanController icons and exported installer artwork.'

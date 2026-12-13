@@ -1,75 +1,58 @@
-import {
-  Alert,
-  App,
-  Button,
-  Card,
-  Drawer,
-  Empty,
-  Layout,
-  Segmented,
-  Skeleton,
-  Space,
-  Tag,
-  Tooltip,
-  Typography,
-} from 'antd';
-import { PanelLeft, RotateCw } from 'lucide-react';
+import { Alert, App, Button, Card, Empty, Layout, Skeleton, Space, Tag, Typography } from 'antd';
+import { CircleHelp, RotateCw, Settings } from 'lucide-react';
 import { lazy, type PointerEvent, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import appIcon from '../assets/app-icon.png';
+import appIcon from '../assets/tray.png';
+import compactDark from '../assets/tray-dark.png';
+import displayDark from '../assets/app-icon-dark.png';
+import displayIcon from '../assets/app-icon.png';
+import { BackHome, SwitchRow } from '../cinna/Hub.tsx';
 import type { DraftGuard } from '../components/useDraftClose.ts';
 import { WindowGlyph } from '../components/WindowGlyph.tsx';
-import shell from '../design/window-shell.json' with { type: 'json' };
 import { ConnectionNotice } from '../features/fans/ConnectionNotice.tsx';
 import type { ConfigurationRequest } from '../features/fans/editorDraft.ts';
 import { useFanControl } from '../features/fans/FanControlProvider.tsx';
 import { channelName, summarizeFans } from '../features/fans/model.ts';
-import type {
-  CloseBehavior,
-  NavigationPreference,
-  ThemeMode,
-  ThemePreference,
-} from '../platform/appearance.ts';
+import { primaryChannel } from '../features/fans/timeline.ts';
+import type { CloseBehavior, ThemeMode, ThemePreference } from '../platform/appearance.ts';
 import type { ChoicePreference } from '../platform/preferences.ts';
 import type { CaptionHover } from '../platform/desktop.ts';
-import { AppNavigation, type AppPage, useNavigation } from './AppNavigation.tsx';
 import AppSettings from './AppSettings.tsx';
 import type { WindowControls } from './runtime.ts';
-
 const FanOverview = lazy(() => import('../features/fans/FanOverview.tsx'));
 const FanConfiguration = lazy(() => import('../features/fans/FanConfiguration.tsx'));
-const FanSensors = lazy(() => import('../features/fans/FanSensors.tsx'));
+const Devices = lazy(() => import('../features/fans/FanTable.tsx'));
+const FanMonitor = lazy(() => import('../features/fans/FanMonitor.tsx'));
 const SetupDialog = lazy(() => import('../features/fans/SetupDialog.tsx'));
 const HelpDialog = lazy(() => import('../features/fans/HelpDialog.tsx'));
-const { Text, Title } = Typography;
-const pageNames: Record<AppPage, string> = {
-  home: '散热概览',
-  devices: '风扇配置',
-  sensors: '传感器',
+type AppPage = 'home' | 'adjust' | 'devices' | 'sensors' | 'settings';
+const pageNames = {
+  home: '首页',
+  adjust: '风扇调节',
+  devices: '设备管理',
+  sensors: '运行监测',
   settings: '设置',
 };
 const interactive =
   'button,a,input,select,textarea,[role="button"],[role="menuitem"],[contenteditable]';
-
 function initialPage(): AppPage {
   const qa: unknown = Reflect.get(window, '__fanControllerUiQa');
-  const page: unknown = qa && typeof qa === 'object' ? Reflect.get(qa, 'page') : undefined;
-  return page === 'devices' || page === 'settings' || page === 'sensors' ? page : 'home';
+  const page: unknown = qa && typeof qa === 'object' ? Reflect.get(qa, 'page') : null;
+  return page === 'devices' || page === 'adjust' || page === 'settings' || page === 'sensors'
+    ? page
+    : 'home';
 }
-
 export default function AppShell({
   mode,
   themePreference,
   onTheme,
   windows,
   closePreference,
-  navigationPreference,
 }: {
   mode: ThemeMode;
   themePreference: ThemePreference;
   onTheme: (value: ThemePreference) => void;
   windows: WindowControls;
   closePreference: ChoicePreference<CloseBehavior>;
-  navigationPreference: ChoicePreference<NavigationPreference>;
 }) {
   const { state, controller } = useFanControl();
   const { message } = App.useApp();
@@ -78,7 +61,7 @@ export default function AppShell({
     kind: 'single',
     session: 0,
   });
-  const configurationSequence = useRef(0);
+  const seq = useRef(0);
   const draftGuard = useRef<DraftGuard | null>(null);
   const registerGuard = useCallback((guard: DraftGuard | null) => {
     draftGuard.current = guard;
@@ -86,26 +69,16 @@ export default function AppShell({
   const [setup, setSetup] = useState(false);
   const [help, setHelp] = useState<'control' | 'protection' | null>(null);
   const [initialClose] = useState(() => closePreference.read());
-  const [initialNavigation] = useState(() => navigationPreference.read());
   const [closeBehavior, setCloseBehavior] = useState(initialClose.value);
-  // The established expanded/collapsed preference now means pinned/unpinned.
-  // Hover, focus and drawer state are never written to storage.
-  const [pinned, setPinned] = useState(initialNavigation.value === 'expanded');
-  const [narrow, setNarrow] = useState(() => window.matchMedia('(max-width: 699px)').matches);
-  const [drawer, setDrawer] = useState(false);
-  const drawerTrigger = useRef<HTMLButtonElement>(null);
-  const { state: navigation, root: sidebarRoot } = useNavigation(pinned, narrow);
   const [maximized, setMaximized] = useState(false);
   const [captionHover, setCaptionHover] = useState<CaptionHover>('none');
-  const snapshot = state.snapshot;
+  const { snapshot, busy } = state;
   const frame = snapshot?.Snapshot;
   const summary = snapshot ? summarizeFans(snapshot) : undefined;
   const connected = state.connection.kind === 'ready';
   useEffect(() => {
-    for (const issue of [initialClose.issue, initialNavigation.issue]) {
-      if (issue) void message.warning(issue);
-    }
-  }, [initialClose, initialNavigation, message]);
+    if (initialClose.issue) void message.warning(initialClose.issue);
+  }, [initialClose, message]);
   useEffect(() => windows.setCloseBehavior(closeBehavior), [closeBehavior, windows]);
   useEffect(
     () =>
@@ -116,51 +89,75 @@ export default function AppShell({
     [controller, windows],
   );
   useEffect(() => windows.subscribeCaptionHover(setCaptionHover), [windows]);
-  useEffect(() => {
-    const media = window.matchMedia('(max-width: 699px)');
-    const update = () => {
-      setNarrow(media.matches);
-      if (!media.matches) setDrawer(false);
-    };
-    media.addEventListener('change', update);
-    return () => media.removeEventListener('change', update);
+  const navigating = useRef(false);
+  const focusReturn = useRef<string | undefined>(undefined);
+  const leave = useCallback(
+    (next: AppPage, open?: () => void) => {
+      const action = () => {
+        if (page === 'home')
+          focusReturn.current = document.activeElement?.getAttribute('data-testid') ?? undefined;
+        navigating.current = true;
+        open?.();
+        setPage(next);
+      };
+      if (draftGuard.current) draftGuard.current(action);
+      else action();
+    },
+    [page],
+  );
+  const home = useCallback(() => leave('home'), [leave]);
+  const returnFromEditor = useCallback(() => {
+    // The editor has already confirmed its own draft before calling onClose.
+    navigating.current = true;
+    setPage('home');
   }, []);
-  const saveIssue = (issue: string | undefined) => {
-    if (issue) void message.warning(issue);
-  };
-  const togglePin = () => {
-    setPinned(!pinned);
-    saveIssue(navigationPreference.write(pinned ? 'collapsed' : 'expanded'));
-  };
-  const choosePage = (next: AppPage) => {
-    if (next === page) {
-      setDrawer(false);
-      return;
-    }
-    const change = () => {
-      if (next === 'devices')
-        setConfiguration({ kind: 'single', session: ++configurationSequence.current });
-      setPage(next);
-      setDrawer(false);
+  const multiple = (frame?.Channels.length ?? 0) > 1;
+  useEffect(() => {
+    if (!navigating.current) return;
+    navigating.current = false;
+    const region = document.querySelector<HTMLElement>('.fan-page');
+    if (!region) return;
+    region.scrollTop = 0;
+    const target =
+      page === 'home' && focusReturn.current
+        ? region.querySelector<HTMLElement>(
+            '[data-testid="' + CSS.escape(focusReturn.current) + '"]',
+          )
+        : null;
+    (target ?? region).focus({ preventScroll: true });
+  }, [page]);
+  useEffect(() => {
+    const handleEscape = (e: KeyboardEvent) => {
+      if (
+        e.key !== 'Escape' ||
+        e.defaultPrevented ||
+        page === 'home' ||
+        setup ||
+        help ||
+        e.isComposing ||
+        document.querySelector('.ant-modal-wrap:not([style*="display: none"]),.ant-select-open')
+      )
+        return;
+      if (e.target instanceof Element && e.target.closest('input,textarea,[contenteditable]'))
+        return;
+      home();
     };
-    if (draftGuard.current) draftGuard.current(change);
-    else change();
-  };
-  const configure = (kind: 'single' | 'plan', channelId?: string) => {
-    const change = () => {
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [page, setup, help, home]);
+  const configure = (kind: 'single' | 'plan', channelId?: string) =>
+    leave('adjust', () => {
+      const session = ++seq.current;
       setConfiguration(
-        kind === 'single'
-          ? { kind, channelId, session: ++configurationSequence.current }
-          : { kind, session: ++configurationSequence.current },
+        kind === 'plan'
+          ? { kind, session }
+          : { kind, session, channelId: channelId ?? (snapshot && primaryChannel(snapshot)?.Id) },
       );
-      setPage('devices');
-    };
-    if (draftGuard.current) draftGuard.current(change);
-    else change();
-  };
+    });
   const chooseCloseBehavior = (next: CloseBehavior) => {
-    setCloseBehavior(next);
-    saveIssue(closePreference.write(next));
+    const issue = closePreference.write(next);
+    if (issue) void message.warning(issue);
+    else setCloseBehavior(next);
   };
   const dragWindow = (event: PointerEvent<HTMLElement>) => {
     if (!windows.desktop || event.button !== 0 || !event.isPrimary) return;
@@ -175,43 +172,44 @@ export default function AppShell({
     windows.act('drag');
   };
   const loading = (
-    <div className="page-loading" role="status" aria-label="正在读取设备状态" aria-busy="true">
-      <div aria-hidden="true">
-        {page === 'home' && (
-          <div className="overview-board skeleton-readings">
-            <Card>
-              <Skeleton active paragraph={{ rows: 2 }} />
-            </Card>
-            <Card>
-              <Skeleton active paragraph={{ rows: 2 }} />
-            </Card>
-            <Card>
-              <Skeleton active paragraph={{ rows: 2 }} />
-            </Card>
-          </div>
-        )}
-        <Card>
-          <Skeleton active paragraph={{ rows: page === 'home' ? 4 : 6 }} />
-        </Card>
-      </div>
-    </div>
+    <Card className="fan-loading" role="status" aria-busy="true" aria-label="正在读取设备状态">
+      <Skeleton active paragraph={{ rows: 5 }} />
+    </Card>
   );
   return (
-    <Layout className="app-layout" data-ui data-theme={mode} onPointerDown={dragWindow}>
+    <Layout className="app-layout cn-suite" data-ui data-theme={mode} onPointerDown={dragWindow}>
       <Layout.Header className="app-header" data-window-drag>
         <div className="brand">
+          {page !== 'home' && <BackHome onClick={home} />}
           <img
             className="brand-image"
             data-testid="app-brand-icon"
-            src={appIcon}
+            src={mode === 'dark' ? compactDark : appIcon}
+            srcSet={`${mode === 'dark' ? compactDark : appIcon} 1x, ${mode === 'dark' ? displayDark : displayIcon} 2x`}
             alt=""
             draggable={false}
-            width={24}
-            height={24}
+            width={26}
+            height={26}
           />
-          <Text className="brand-name">FanController</Text>
+          <Typography.Text className="brand-name">FanController</Typography.Text>
+          {frame?.Demo && (
+            <Tag color="warning" title="使用模拟读数，操作只影响演示风扇">
+              演示模式
+            </Tag>
+          )}
         </div>
         <div className="header-actions">
+          {page !== 'settings' && (
+            <button
+              className="cn-plain"
+              type="button"
+              data-testid="nav-settings"
+              onClick={() => leave('settings')}
+            >
+              <Settings aria-hidden="true" />
+              设置
+            </button>
+          )}
           {windows.desktop && (
             <Space size={0} className="window-actions">
               <Button
@@ -245,198 +243,130 @@ export default function AppShell({
           )}
         </div>
       </Layout.Header>
-      <Layout className="app-body">
-        <Layout.Sider
-          className="sidebar-rail"
-          width={pinned && !narrow ? shell.sidebar.expandedWidth : shell.sidebar.collapsedWidth}
-          trigger={null}
-          theme={mode}
-          aria-label="导航"
-        >
-          <div
-            ref={sidebarRoot}
-            className="app-sidebar"
-            data-expanded={navigation.expanded}
-            data-pinned={pinned}
-            data-floating={!pinned && navigation.expanded}
-          >
-            <AppNavigation
-              page={page}
-              expanded={navigation.expanded}
-              pinned={pinned}
-              onPage={choosePage}
-              onHelp={() => setHelp('control')}
-              onPin={togglePin}
-            />
-          </div>
-        </Layout.Sider>
-        <div className="main-area">
-          <div className="content-toolbar">
-            <div className="toolbar-leading">
-              {narrow && (
-                <Button
-                  ref={drawerTrigger}
-                  type="text"
-                  className="navigation-drawer-trigger"
-                  aria-label="展开导航"
-                  aria-expanded={drawer}
-                  icon={<PanelLeft aria-hidden="true" />}
-                  onClick={() => setDrawer(true)}
-                />
-              )}
-              <Title level={2}>{pageNames[page]}</Title>
-              {page === 'devices' && (
-                <Segmented
-                  aria-label="配置范围"
-                  value={configuration.kind}
-                  disabled={Boolean(state.busy)}
-                  options={[
-                    { value: 'single', label: '单组调节' },
-                    { value: 'plan', label: '批量方案' },
-                  ]}
-                  onChange={(kind: 'single' | 'plan') => {
-                    if (kind !== configuration.kind) configure(kind);
-                  }}
-                />
-              )}
-            </div>
-            <div className="toolbar-actions">
-              {frame?.Demo && (
-                <Tooltip title="使用模拟读数，操作只影响演示风扇">
-                  <Tag color="warning">演示模式</Tag>
-                </Tooltip>
-              )}
-              <span className="connection-status" data-status={state.connection.kind}>
-                <span className="status-dot" aria-hidden="true" />
-                <span className="connection-label">
-                  {connected
-                    ? '每秒更新'
-                    : state.connection.kind === 'connecting'
-                      ? '正在检测'
-                      : state.connection.kind === 'reconnecting'
-                        ? '正在重新连接'
-                        : '读数已暂停'}
-                </span>
-              </span>
-
-              {summary?.needsSetup && (page === 'home' || page === 'sensors') && (
-                <Button
-                  data-testid="enable-motherboard"
-                  disabled={!connected || Boolean(state.busy)}
-                  onClick={() => setSetup(true)}
-                >
-                  主板访问
-                </Button>
-              )}
-              {page === 'sensors' && (
+      <main
+        tabIndex={-1}
+        className="fan-page"
+        data-page={page}
+        key={page}
+        aria-label={pageNames[page]}
+      >
+        {page !== 'home' && (
+          <div className="fan-page-head">
+            <h1>{pageNames[page]}</h1>
+            {page === 'adjust' && (multiple || configuration.kind === 'plan') && (
+              <SwitchRow
+                label="配置范围"
+                value={configuration.kind}
+                options={
+                  [
+                    ['single', '单组调节'],
+                    ['plan', '批量方案'],
+                  ] as const
+                }
+                disabled={Boolean(busy)}
+                onChange={(v) => {
+                  if (v !== configuration.kind) configure(v);
+                }}
+              />
+            )}
+            {page === 'devices' && (
+              <>
+                {summary?.needsSetup && (
+                  <Button
+                    data-testid="enable-motherboard"
+                    disabled={!connected || Boolean(busy)}
+                    onClick={() => setSetup(true)}
+                  >
+                    主板访问
+                  </Button>
+                )}
                 <Button
                   icon={<RotateCw aria-hidden="true" />}
-                  loading={state.busy === 'rescan'}
-                  disabled={Boolean(state.busy) || !connected}
-                  onClick={() => {
-                    void controller.rescan();
-                  }}
+                  loading={busy === 'rescan'}
+                  disabled={!connected || Boolean(busy)}
+                  onClick={() => void controller.rescan()}
                 >
                   重新检测
                 </Button>
-              )}
-            </div>
+                {multiple && (
+                  <Button type="primary" disabled={Boolean(busy)} onClick={() => configure('plan')}>
+                    批量调节
+                  </Button>
+                )}
+              </>
+            )}
+            {page === 'settings' && (
+              <Button
+                type="text"
+                icon={<CircleHelp aria-hidden="true" />}
+                onClick={() => setHelp('control')}
+              >
+                使用帮助
+              </Button>
+            )}
           </div>
-          <div key={page} className="main-scroll" data-page={page}>
-            <main className="main-content" data-page={page}>
-              <ConnectionNotice />
-              {page === 'settings' ? (
-                <AppSettings
-                  themePreference={themePreference}
-                  onTheme={onTheme}
-                  closeBehavior={closeBehavior}
-                  onCloseBehavior={chooseCloseBehavior}
-                  windows={windows}
-                  busy={Boolean(state.busy)}
-                  onHelp={() => setHelp('control')}
-                />
-              ) : (
-                <>
-                  {!snapshot &&
-                    (state.connection.kind === 'connecting' ? (
-                      loading
-                    ) : (
-                      <Card>
-                        <Empty description="尚未读取到设备状态" />
-                      </Card>
-                    ))}
-                  {snapshot && summary && summary.abnormal.length > 0 && (
-                    <Alert
-                      type="warning"
-                      className="protection-alert"
-                      showIcon
-                      title="风扇保护与故障"
-                      description={summary.abnormal
-                        .map(
-                          (channel) =>
-                            `${channelName(channel, snapshot)}：${channel.Error ?? channel.Status}`,
-                        )
-                        .join('；')}
-                      action={
-                        page === 'home' ? undefined : (
-                          <Button onClick={() => choosePage('home')}>查看风扇</Button>
-                        )
-                      }
-                    />
-                  )}
-                  <Suspense fallback={loading}>
-                    {snapshot &&
-                      (page === 'home' ? (
-                        <FanOverview
-                          onConfigure={(id) => configure('single', id)}
-                          onPlan={() => configure('plan')}
-                          onHelp={() => setHelp('protection')}
-                        />
-                      ) : page === 'sensors' ? (
-                        <FanSensors />
-                      ) : (
-                        <FanConfiguration
-                          key={configuration.session}
-                          request={configuration}
-                          onClose={() => setPage('home')}
-                          registerGuard={registerGuard}
-                        />
-                      ))}
-                  </Suspense>
-                </>
-              )}
-            </main>
-          </div>
-        </div>
-        {narrow && (
-          <Drawer
-            rootClassName="navigation-drawer"
-            placement="left"
-            size={shell.sidebar.expandedWidth}
-            open={drawer}
-            onClose={() => setDrawer(false)}
-            afterOpenChange={(open) => {
-              if (!open) drawerTrigger.current?.focus();
-            }}
-            getContainer={false}
-            closeIcon={null}
-            destroyOnHidden
-          >
-            <AppNavigation
-              drawer
-              page={page}
-              expanded
-              pinned={pinned}
-              onPage={choosePage}
-              onHelp={() => {
-                setDrawer(false);
-                setHelp('control');
-              }}
-              onPin={togglePin}
-            />
-          </Drawer>
         )}
-      </Layout>
+        <ConnectionNotice />
+        {snapshot && summary && summary.abnormal.length > 0 && page !== 'settings' && (
+          <Alert
+            className="protection-alert"
+            type="warning"
+            showIcon
+            title="风扇保护与故障"
+            description={summary.abnormal
+              .map((ch) => channelName(ch, snapshot) + ' ' + (ch.Error ?? ch.Status))
+              .join('，')}
+            action={<Button onClick={() => setHelp('protection')}>查看保护说明</Button>}
+          />
+        )}
+        {page === 'settings' ? (
+          <AppSettings
+            themePreference={themePreference}
+            onTheme={onTheme}
+            closeBehavior={closeBehavior}
+            onCloseBehavior={chooseCloseBehavior}
+            windows={windows}
+            busy={Boolean(busy)}
+            onHelp={() => setHelp('control')}
+          />
+        ) : !snapshot ? (
+          state.connection.kind === 'connecting' || state.connection.kind === 'reconnecting' ? (
+            loading
+          ) : (
+            <Card>
+              <Empty description="尚未读取到设备状态" />
+            </Card>
+          )
+        ) : (
+          <Suspense fallback={loading}>
+            {page === 'home' ? (
+              <FanOverview
+                dark={mode === 'dark'}
+                onConfigure={(id) => configure('single', id)}
+                onSetup={() => setSetup(true)}
+                onDevices={() => leave('devices')}
+                onMonitor={() => leave('sensors')}
+              />
+            ) : page === 'sensors' ? (
+              <FanMonitor />
+            ) : page === 'devices' ? (
+              <Devices
+                snapshot={snapshot}
+                connected={connected}
+                busy={Boolean(busy)}
+                onConfigure={(id) => configure('single', id)}
+              />
+            ) : (
+              <FanConfiguration
+                key={configuration.session}
+                request={configuration}
+                registerGuard={registerGuard}
+                onClose={returnFromEditor}
+              />
+            )}
+          </Suspense>
+        )}
+      </main>
       <Suspense fallback={null}>
         {setup && <SetupDialog open onClose={() => setSetup(false)} />}
         {help && <HelpDialog tab={help} onClose={() => setHelp(null)} />}

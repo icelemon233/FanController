@@ -1,0 +1,1098 @@
+.cn-suite {
+  --axis: #c5d5de;
+  --groove: #cfdee4;
+  --tick: #96b3c1;
+  --tray: #dfe8ee;
+  background: var(--cn-base);
+}
+.cn-suite[data-theme="dark"] {
+  --axis: #3b5362;
+  --groove: #344b5a;
+  --tick: #58738a;
+  --tray: #0a1721;
+}
+.cn-suite .app-header {
+  background: var(--cn-chrome);
+  border-bottom: 1px solid var(--cn-rule);
+  font-size: 14px;
+}
+.cn-suite .app-header .brand-name {
+  font-weight: 610;
+  color: var(--cn-text);
+  font-size: 15px;
+}
+.cn-suite .brand-image {
+  border-radius: 0;
+}
+.cn-suite .brand .cn-back {
+  margin-right: 8px;
+  padding-left: 6px;
+}
+.cn-suite .brand .cn-back:after {
+  content: "";
+  height: 17px;
+  width: 1px;
+  background: var(--cn-rule);
+  margin-left: 12px;
+}
+.cn-suite .brand .ant-tag {
+  margin-left: 8px;
+}
+.fan-page {
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(12px, 2.2vh, 22px);
+  padding: clamp(17px, 3.1vh, 36px) clamp(20px, 3.1vw, 55px) clamp(17px, 3.6vh, 36px);
+  overflow: auto;
+  color: var(--cn-text);
+  scrollbar-width: thin;
+  scrollbar-color: var(--axis) transparent;
+  outline: none;
+  background: var(--cn-base);
+  container-type: inline-size;
+}
+.fan-page[data-page="home"] {
+  padding: 0;
+  gap: 0;
+}
+.fan-page[data-page="home"] > .cn-hub {
+  flex: 1;
+  min-height: 498px;
+}
+.fan-page[data-page="home"] > .ant-alert,
+.fan-loading {
+  margin: 14px 22px 0;
+}
+.cn-suite .fan-page > .ant-alert {
+  flex: none;
+}
+.fan-page-head,
+.fan-traces-heading,
+.device-title,
+.quick,
+.quick span,
+.fan-heading,
+.fan-condition,
+.mode-switch,
+.modekey span,
+.channel-cell,
+.rpm-track-name,
+.header-track > span:last-child,
+.time-selector,
+.fan-about,
+.manual-field .ramp,
+.knobZone {
+  display: flex;
+  align-items: center;
+}
+.fan-page-head {
+  gap: 12px;
+  flex-wrap: wrap;
+  min-height: 38px;
+  flex: none;
+}
+.fan-page-head h1 {
+  font-size: clamp(21px, 2cqw, 25px);
+  line-height: 1.4;
+  font-weight: 630;
+  letter-spacing: -0.4px;
+  margin: 0 auto 0 0;
+  color: var(--cn-text);
+}
+.cn-summary .fan-heading {
+  gap: 13px;
+  line-height: 1.5;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  color: var(--cn-text);
+}
+.cn-summary .fan-heading h1 {
+  margin: 0;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.fan-heading > .lucide {
+  width: 26px;
+  height: 26px;
+  color: var(--cn-accent);
+}
+.cn-summary .fan-condition {
+  gap: 7px;
+  color: var(--cn-sub);
+  font-size: 13px;
+  font-weight: 530;
+}
+.fan-condition:before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  background: currentColor;
+  border-radius: 50%;
+}
+.cn-summary .fan-condition[data-live="true"] {
+  color: var(--cn-mint);
+}
+.device-title {
+  gap: 10px;
+  color: var(--cn-sub);
+  font-size: clamp(13px, 1.34cqw, 17px);
+  line-height: 1.48;
+}
+.device-title span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.device-title b {
+  color: var(--cn-body);
+  font-weight: 580;
+  flex: none;
+  border-left: 1px solid var(--axis);
+  padding-left: 13px;
+}
+.modekey {
+  color: var(--cn-body);
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  line-height: 1.5;
+}
+.modekey:disabled {
+  opacity: 0.58;
+  cursor: default;
+}
+.modekey span {
+  justify-content: center;
+}
+.modekey b {
+  white-space: nowrap;
+}
+.quick,
+.quick span {
+  color: var(--cn-sub);
+  font-size: 14px;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-height: 34px;
+}
+.quick {
+  padding-left: 8px;
+}
+.quick span {
+  justify-content: flex-start;
+}
+.quick .cn-plain {
+  color: var(--cn-sub);
+}
+.fan-limited {
+  color: var(--cn-sub);
+  font-size: 13px;
+  margin: 6px 0 0 8px;
+}
+.app-layout .cn-hub .cn-link-label .cn-go {
+  margin-left: auto;
+}
+.fan-page .fan-devices,
+.fan-page .fan-events,
+.fan-page .fan-traces,
+.fan-page .settings-section,
+.fan-page .fan-about,
+.fan-page .channel-panel,
+.fan-page .configuration-editor,
+.fan-page .plan-review {
+  background: var(--cn-paper);
+  box-shadow: var(--cn-shadow);
+  border: 1px solid var(--cn-rule);
+  border-radius: 20px;
+}
+.fan-page .fan-devices {
+  padding: 0 20px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.fan-devices table {
+  width: 100%;
+  min-width: 735px;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: left;
+  font-size: 14px;
+  color: var(--cn-body);
+  table-layout: fixed;
+}
+.fan-devices th,
+.fan-devices td {
+  overflow-wrap: anywhere;
+  padding: 9px 8px;
+  vertical-align: middle;
+}
+.fan-devices th {
+  font-weight: 550;
+  color: var(--cn-text);
+}
+.fan-devices tr > *:first-child {
+  width: 24%;
+}
+.fan-devices tr > *:nth-child(2) {
+  width: 17%;
+}
+.fan-devices tr > *:nth-child(3) {
+  width: 20%;
+}
+.fan-devices tr > *:nth-child(4) {
+  width: 11%;
+}
+.fan-devices tr > *:nth-child(5) {
+  width: 15%;
+}
+.fan-devices tr > *:last-child {
+  width: 13%;
+}
+.fan-devices tr > *:nth-child(n + 4) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.fan-devices tbody tr > * {
+  height: clamp(49px, 7.55vh, 73px);
+  border-top: 1px solid var(--cn-rule);
+  padding-block: 5px;
+}
+.fan-devices thead th {
+  position: sticky;
+  top: 0;
+  font-weight: 490;
+  font-size: 13px;
+  color: var(--cn-sub);
+  height: 48px;
+  background: var(--cn-paper);
+  z-index: 1;
+}
+.fan-devices thead th:last-child {
+  padding-right: 14px;
+}
+.fan-devices tbody .ant-btn-link {
+  padding: 0 4px;
+}
+.fan-devices tbody tr:hover {
+  background: var(--cn-hit);
+}
+.fan-devices td[data-tone="active"] {
+  color: var(--cn-mint);
+}
+.fan-devices td[data-tone="warning"] {
+  color: var(--cn-warm);
+}
+.channel-cell {
+  gap: 10px;
+}
+.channel-cell .lucide {
+  color: var(--cn-accent);
+}
+.fan-page .fan-events,
+.fan-page .fan-traces {
+  padding: clamp(16px, 2vw, 28px);
+}
+.fan-events > div {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  padding: 17px 3px;
+  color: var(--cn-body);
+  font-size: 14px;
+}
+.fan-events time {
+  color: var(--cn-sub);
+  flex: none;
+}
+.fan-events > div + div,
+.trace-list > .rpm-track,
+.trace-list details {
+  border-top: 1px solid var(--cn-rule);
+}
+.fan-page .fan-traces {
+  display: flex;
+  flex-direction: column;
+  min-height: 344px;
+  flex: 1;
+  gap: 15px;
+}
+.fan-traces-heading {
+  justify-content: space-between;
+}
+.cn-suite .fan-traces-heading h2,
+.fan-page .settings-section h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 610;
+  color: var(--cn-text);
+}
+.fan-traces .rpm-track {
+  display: grid;
+  grid-template-columns: 25% 13% 12% 1fr;
+  align-items: center;
+  text-align: right;
+  min-height: 94px;
+  flex: 1 0 90px;
+  padding: 13px 4px;
+  gap: 2px;
+  color: var(--cn-text);
+}
+.rpm-track > :first-child {
+  text-align: left;
+}
+.rpm-track > :last-child {
+  margin-left: clamp(24px, 3vw, 46px);
+}
+.header-track > span:last-child {
+  justify-content: space-between;
+  gap: 8px;
+}
+.rpm-track.header-track {
+  flex: none;
+  font-size: 13px;
+  line-height: 23px;
+  min-height: 23px;
+  color: var(--cn-sub);
+  padding: 0 12px 0 4px;
+}
+.trace-list {
+  display: flex;
+  flex: 1;
+  overflow: auto;
+  flex-direction: column;
+  min-height: 130px;
+  scrollbar-width: thin;
+  scrollbar-gutter: stable;
+}
+.rpm-track-name {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  overflow-wrap: anywhere;
+}
+.rpm-track-name b {
+  font-weight: 570;
+}
+.rpm-track-name small,
+.trace-list summary,
+.time-selector {
+  color: var(--cn-sub);
+  font-size: 13px;
+}
+.rpm-track strong,
+.rpm-track:not(.header-track) > span {
+  font: 590 clamp(19px, 2.2vw, 31px) / 1.3 var(--cn-nums);
+}
+.rpm-track:not(.header-track) > span {
+  font-weight: 470;
+  font-size: clamp(17px, 2vw, 25px);
+  color: var(--cn-sub);
+}
+.trace-area {
+  align-self: stretch;
+  position: relative;
+  overflow: hidden;
+  cursor: crosshair;
+  color: var(--cn-accent);
+  touch-action: pan-y;
+}
+.rpm-track:nth-child(3n + 2) .trace-area {
+  color: var(--cn-warm);
+}
+.rpm-track:nth-child(3n) .trace-area {
+  color: var(--cn-violet);
+}
+.trace-area i {
+  position: absolute;
+  inset-block: 0;
+  border-left: 1px dashed var(--cn-sub);
+}
+.fan-trace {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.trace-list summary {
+  padding: 11px 0 4px;
+  cursor: pointer;
+}
+.time-selector {
+  gap: 12px;
+  border-top: 1px solid var(--cn-rule);
+  padding-top: 12px;
+}
+.time-selector input {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--cn-accent);
+}
+.fan-page .fan-traces .time-selector > span {
+  min-width: 95px;
+}
+.fan-page .settings-page {
+  display: grid;
+  gap: 20px;
+  max-width: none;
+  width: 100%;
+}
+.fan-page .settings-section {
+  padding: 7px 24px;
+}
+.fan-page .settings-section h2 {
+  padding: 14px 0 8px;
+}
+.fan-page .settings-section .setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  min-height: 62px;
+  padding: 12px 0;
+  border: 0;
+}
+.fan-page .settings-section .setting-row + .setting-row {
+  margin-top: 0;
+  border-top: 1px solid var(--cn-rule);
+}
+.fan-page .setting-row > label {
+  cursor: pointer;
+}
+.fan-page .fan-about {
+  justify-content: space-evenly;
+  background: linear-gradient(125deg, var(--cn-paper), var(--cn-wash));
+  padding: 42px 24px;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+.fan-about img {
+  width: min(31cqw, 330px);
+  height: auto;
+  border-radius: 50%;
+}
+.fan-page .fan-about h2 {
+  font-size: clamp(23px, 3.6cqw, 40px);
+  margin-bottom: 8px;
+}
+.fan-about p {
+  color: var(--cn-sub);
+  font-size: 16px;
+}
+.fan-about dl {
+  display: grid;
+  grid-template-columns: 78px 1fr;
+  gap: 8px;
+  color: var(--cn-body);
+  margin-block: 22px;
+}
+.fan-about dd {
+  margin: 0;
+}
+@media (max-height: 700px) {
+  .cn-summary .mode-switch {
+    margin-top: 24px;
+  }
+  .modekey {
+    height: 47px;
+  }
+  .cn-summary .quick {
+    margin-top: 8px;
+  }
+  .fan-page .settings-page {
+    gap: 14px;
+  }
+  .fan-page .settings-section h2 {
+    padding-block: 9px 5px;
+  }
+  .fan-page .settings-section .setting-row {
+    min-height: 54px;
+    padding-block: 7px;
+  }
+  .fan-page .fan-traces {
+    padding-block: 16px;
+    gap: 11px;
+  }
+  .fan-devices tbody tr > * {
+    height: 46px;
+  }
+}
+@media (max-width: 780px) {
+  .fan-page {
+    padding-inline: 16px;
+  }
+  .fan-page-head {
+    gap: 7px;
+  }
+  .rpm-track {
+    grid-template-columns: 28% 18% 15% 1fr;
+  }
+  .rpm-track > :last-child {
+    margin-left: 10px;
+  }
+  .fan-events > div {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .fan-traces-heading h2 {
+    font-size: 15px;
+  }
+}
+@media (max-width: 620px) {
+  .app-header .header-actions {
+    gap: 4px;
+  }
+  .rpm-track {
+    font-size: 12px;
+  }
+  .rpm-track > strong {
+    font-size: 16px;
+  }
+  .fan-page .cn-switch button {
+    font-size: 13px;
+    padding-inline: 9px;
+  }
+  .header-track > span:last-child {
+    display: none;
+  }
+  .rpm-track .trace-area {
+    grid-column: 1 / -1;
+    margin-left: 0;
+    min-height: 42px;
+  }
+  .rpm-track {
+    grid-template-columns: minmax(0, 1fr) 23% 18%;
+    min-height: 99px;
+    gap: 6px;
+  }
+  .rpm-track.header-track {
+    min-height: 20px;
+  }
+  .cn-suite .brand .cn-back {
+    font-size: 0;
+    gap: 0;
+    padding-inline: 4px;
+  }
+  .cn-suite .brand .cn-back:after {
+    margin-left: 8px;
+  }
+}
+
+.fan-page .configuration-page {
+  gap: 12px;
+  min-height: 382px;
+}
+.fan-page .configuration-workspace {
+  grid-template-columns: clamp(219px, 22vw, 305px) minmax(0, 1fr);
+  gap: clamp(14px, 1.8vw, 24px);
+}
+.fan-page .configuration-editor:only-child {
+  grid-area: 1 / 1 / -1 / -1;
+}
+.fan-page .channel-panel-heading {
+  margin-inline: 18px;
+  padding: 15px 3px;
+}
+.fan-page .configuration-editor,
+.fan-page .channel-list,
+.fan-page .curve-matrix-scroll {
+  scrollbar-width: thin;
+  scrollbar-gutter: stable both-edges;
+}
+.fan-page .channel-list {
+  padding: 8px 5px;
+}
+.fan-page .channel-group-title {
+  padding: 7px 10px 5px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+.channel-group-title:after {
+  content: "";
+  height: 1px;
+  background: var(--cn-rule);
+  flex: 1;
+}
+.fan-page .channel-list-row {
+  padding-inline: 10px;
+  border-radius: 12px;
+  margin-top: 3px;
+}
+.fan-page .channel-list-row[data-selected="true"] {
+  background: var(--cn-tint);
+}
+.fan-page .channel-list-row[data-selected="true"] .channel-name {
+  color: var(--cn-accent);
+}
+.fan-page .channel-choice {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: clamp(41px, 6vh, 54px);
+  padding-block: 6px;
+}
+.fan-page .channel-reading {
+  font-size: 12px;
+  white-space: nowrap;
+  flex: none;
+  margin: 0 0 0 auto;
+}
+.fan-page .channel-choice .lucide {
+  width: 16px;
+  height: 16px;
+  color: var(--cn-sub);
+}
+.fan-page .channel-choice:focus-visible {
+  outline: 2px solid var(--cn-accent);
+  outline-offset: 0;
+}
+.fan-page .profile-editor {
+  margin: 0;
+  padding: 16px clamp(9px, 1.45vw, 24px);
+  gap: 10px;
+  min-height: 100%;
+}
+.fan-page .profile-form {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  flex: 1;
+}
+.fan-page .profile-form .ant-form-item {
+  margin: 0;
+}
+.fan-page .profile-form .ant-form-item-label {
+  padding-bottom: 5px;
+}
+.fan-page .profile-form .ant-form-item-label label {
+  color: var(--cn-sub);
+  font-size: 13px;
+}
+.fan-page .profile-curve {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 252px;
+}
+.fan-page .curve-heading {
+  margin: 0 0 2px;
+  gap: 12px;
+}
+.fan-page .curve-figure,
+.fan-page .curve-editor {
+  flex: 1;
+}
+.fan-page .curve-canvas {
+  flex: 1;
+  min-height: 131px;
+}
+.fan-page .curve-matrix {
+  table-layout: fixed;
+}
+.fan-page .curve-matrix tr > th:first-child {
+  width: 73px;
+}
+.fan-page .curve-matrix th,
+.fan-page .curve-matrix td {
+  padding: 4px 6px;
+}
+.fan-page .curve-matrix .ant-input-number {
+  min-width: 55px;
+}
+.fan-page .curve-matrix td {
+  min-width: 72px;
+}
+.fan-page .profile-parameters {
+  gap: 13px;
+}
+.fan-page .gpu-policy {
+  color: var(--cn-sub);
+  font-size: 13px;
+}
+.fan-page .profile-details.ant-collapse {
+  border-radius: 11px;
+  background: var(--cn-base);
+}
+.fan-page .profile-details.ant-collapse .ant-collapse-header {
+  align-items: center;
+  padding: 7px 12px;
+}
+.fan-page .configuration-footer {
+  gap: 10px;
+  padding: 10px 0 0;
+  border-top: 1px solid var(--cn-rule);
+}
+.fan-page .configuration-feedback {
+  flex: 1;
+  min-width: 0;
+}
+.fan-page .configuration-workspace .profile-heading {
+  align-items: baseline;
+}
+.fan-page .configuration-workspace .profile-heading h4 {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--cn-text);
+}
+.knobZone {
+  min-height: 245px;
+}
+.dial[aria-disabled="true"] {
+  cursor: default;
+  opacity: 0.65;
+}
+.dial:focus-visible {
+  outline: 2px solid var(--cn-accent);
+  outline-offset: 0;
+}
+.dial .engraved {
+  width: 35%;
+  display: grid;
+  place-items: center;
+}
+.dial .engraved .lucide {
+  width: 100%;
+  height: auto;
+  stroke-width: 1.4;
+}
+.manual-field {
+  font-size: 13px;
+  color: var(--cn-sub);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+  max-width: 48%;
+  min-width: 158px;
+}
+.manual-field .ramp {
+  justify-content: center;
+  gap: 8px;
+}
+.knobZone .manual-field .ant-input-number {
+  max-width: 112px;
+  padding: 0 10px;
+  height: 55px;
+  border-radius: 14px;
+}
+.manual-field .ant-input-number input {
+  font: 600 30px / 52px var(--cn-nums);
+  text-align: center;
+}
+.manual-field .ant-input-number-suffix {
+  font-size: 18px;
+}
+.manual-field button.cn-plain {
+  background: var(--cn-soft);
+  height: 36px;
+  width: 36px;
+  justify-content: center;
+  padding: 0;
+  box-shadow:
+    inset 1px 1px 2px #fff4,
+    0 1px 4px #1637481c;
+  border-radius: 50%;
+  border: 1px solid var(--cn-rule);
+}
+@container (max-width: 580px) {
+  .knobZone .manual-field .ant-input-number {
+    width: 82px;
+    height: 42px;
+  }
+  .knobZone .manual-field input {
+    font-size: 23px;
+    line-height: 38px;
+  }
+  .knobZone .manual-field button.cn-plain {
+    width: 28px;
+    height: 28px;
+    min-height: 28px;
+  }
+}
+@media (max-width: 1000px) {
+  .fan-page .profile-form .ant-radio-button-wrapper {
+    padding-inline: 8px;
+  }
+  .fan-page .channel-choice {
+    font-size: 13px;
+  }
+}
+@media (max-height: 760px) {
+  .fan-page .profile-editor {
+    padding-block: 11px;
+    gap: 7px;
+  }
+  .fan-page .profile-form {
+    gap: 7px;
+  }
+  .fan-page .curve-matrix th,
+  .fan-page .curve-matrix td {
+    padding: 2px 5px;
+  }
+  .fan-page .profile-parameters .ant-form-item-row {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+  }
+  .fan-page .profile-parameters .ant-form-item-label {
+    flex: none;
+    padding: 0;
+  }
+  .fan-page .profile-parameters .ant-form-item-control {
+    flex: 1;
+    min-width: 0;
+  }
+}
+@media (max-width: 800px) {
+  .fan-page .configuration-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .channel-list,
+  .fan-page .channel-panel-heading {
+    display: none;
+  }
+  .fan-page .channel-picker {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px;
+  }
+  .channel-picker .ant-select {
+    flex: 1;
+  }
+  .profile-mode-row {
+    grid-template-columns: 1fr;
+  }
+  .fan-page .configuration-footer {
+    flex-wrap: wrap;
+  }
+  .fan-page .configuration-footer .ant-space {
+    flex-wrap: wrap;
+  }
+}
+
+/* Non-interactive confirmations cannot mask the title bar. */
+.ant-message.ant-message-list .ant-message-list-content,
+.ant-message.ant-message-list .ant-message-notice,
+.ant-message.ant-message-list .ant-message-notice-content {
+  pointer-events: none;
+}
+.fan-page .configuration-workspace .profile-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.profile-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+.fan-page .profile-identity h2 {
+  margin: 0;
+  font-weight: 595;
+  color: var(--cn-text);
+  font-size: 17px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.fan-page .profile-heading .profile-identity span {
+  color: var(--cn-sub);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.fan-page .configuration-editor .profile-editor {
+  height: 100%;
+  min-height: 354px;
+}
+.fan-page .profile-editor > * {
+  flex: none;
+}
+.fan-page .profile-editor > .profile-form {
+  flex: 1;
+  min-height: 0;
+}
+.fan-page .profile-heading .cn-switch button {
+  padding: 4px 11px;
+  font-size: 13px;
+  min-height: 29px;
+}
+.fan-page .profile-source {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--cn-sub);
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.fan-page .profile-source > .ant-select {
+  flex: 1 1 126px;
+  min-width: 130px;
+  max-width: 305px;
+  margin-right: auto;
+}
+.fan-page .profile-form .profile-curve {
+  flex: 1;
+  min-height: 230px;
+}
+.fan-page .profile-form .curve-editor,
+.fan-page .profile-form .curve-figure {
+  min-height: 0;
+}
+.fan-page .profile-form .curve-canvas {
+  position: relative;
+  flex: 1;
+  min-height: 120px;
+  height: auto;
+}
+.fan-page .profile-form .curve-canvas svg {
+  position: absolute;
+  inset: 0;
+}
+.fan-page .profile-form .curve-matrix-scroll {
+  flex-shrink: 0;
+  scrollbar-gutter: auto;
+}
+.fan-page .profile-editor .profile-parameters {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.fan-page .profile-form .profile-parameters label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  color: var(--cn-sub);
+  font-size: 13px;
+}
+.fan-page .profile-parameters label .ant-input-number {
+  width: 94px;
+}
+.fan-page .configuration-editor .ant-form > .knobZone {
+  min-height: 223px;
+}
+.fan-page .configuration-editor .dial {
+  width: clamp(206px, min(54%, 100vh - 404px), 410px);
+}
+.fan-page .profile-heading .cn-switch {
+  max-width: 100%;
+}
+.fan-page .channel-list-row:has(.ant-checkbox-wrapper) .channel-choice > .lucide {
+  display: none;
+}
+.fan-page .channel-list-row:has(.ant-checkbox-wrapper) {
+  padding-inline: 7px;
+  gap: 6px;
+}
+.ant-modal .device-options .ant-form-item {
+  margin-bottom: 16px;
+}
+.device-options .ant-typography {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.fan-page .trace-list > .rpm-track {
+  flex-basis: 68px;
+  min-height: 68px;
+  padding-block: 10px;
+}
+.fan-page .fan-traces .trace-list {
+  scrollbar-gutter: auto;
+}
+@media (min-width: 1000px) {
+  .fan-page[data-page="sensors"],
+  .fan-page[data-page="settings"],
+  .fan-page[data-page="devices"] {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-content: start;
+    grid-auto-rows: auto;
+    row-gap: 16px;
+    column-gap: 18px;
+  }
+  .fan-page:is([data-page="sensors"], [data-page="settings"], [data-page="devices"]) > * {
+    grid-column: 1 / -1;
+  }
+  .fan-page[data-page="sensors"] .fan-page-head,
+  .fan-page[data-page="devices"] .fan-page-head,
+  .fan-page[data-page="settings"] .fan-page-head {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .fan-page:is([data-page="sensors"], [data-page="settings"], [data-page="devices"])
+    :is(.monitor-tabs, .settings-tabs, .device-filters) {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+  }
+  .fan-page[data-page="sensors"]:has(.fan-traces) {
+    grid-template-rows: auto 1fr;
+    align-content: stretch;
+  }
+  .fan-page[data-page="sensors"]:has(.ant-alert):has(.fan-traces) {
+    display: flex;
+  }
+}
+@media (max-width: 1020px) {
+  .fan-page .profile-heading .cn-switch button {
+    padding-inline: 8px;
+  }
+  .profile-identity {
+    gap: 7px;
+  }
+  .fan-page .profile-heading .profile-identity span {
+    font-size: 12px;
+  }
+  .fan-page .profile-identity h2 {
+    font-size: 15px;
+  }
+  .fan-page .configuration-workspace .profile-source {
+    gap: 8px;
+  }
+}
+@media (max-width: 830px) {
+  .fan-page .profile-heading .profile-identity {
+    flex: 1 1 240px;
+  }
+  .fan-page .profile-heading .cn-switch {
+    margin: 0;
+  }
+  .fan-page .profile-editor .profile-parameters {
+    justify-content: flex-start;
+  }
+}
+
+.fan-page .channel-list-row .channel-choice .channel-name {
+  overflow-wrap: anywhere;
+  white-space: normal;
+  line-height: 1.4;
+  min-width: 0;
+}
+@media (max-width: 1140px) {
+  .fan-page .channel-list-row .channel-choice {
+    gap: 5px;
+  }
+  .fan-page .channel-list-row .channel-choice > .lucide {
+    display: none;
+  }
+  .fan-page .channel-list-row .channel-reading {
+    font-size: 11px;
+  }
+}

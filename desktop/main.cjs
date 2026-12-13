@@ -691,7 +691,7 @@ async function initialize() {
   });
   if (!hidden) {
     try {
-      tray = new Tray(nativeImage.createFromPath(path.join(root, 'assets/app.ico')));
+      tray = new Tray(nativeImage.createFromPath(path.join(root, 'src/assets/tray.png')));
       tray.setToolTip(qa ? 'FanController · UI 验证（演示）' : 'FanController');
       trayMenu = new TrayMenu({
         items: [
@@ -746,6 +746,13 @@ async function initialize() {
       preferenceError = error;
     }
   }
+  require('./cinna-icon-theme.cjs').bindAppearance(
+    window,
+    () => tray,
+    nativeTheme,
+    nativeImage,
+    path.join(root, 'assets/app.ico'),
+  );
   await (devServer
     ? window.loadURL(devServer)
     : window.loadFile(path.join(root, 'dist/index.html')));

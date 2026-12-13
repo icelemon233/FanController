@@ -192,7 +192,7 @@ export default function CurveEditor({
       {/* biome-ignore lint/a11y/noNoninteractiveTabindex: A horizontal scroll viewport needs a keyboard scrolling target. */}
       <section className="curve-matrix-scroll" aria-label="曲线节点数值" tabIndex={0}>
         <table className="curve-matrix">
-          <thead>
+          <thead className="visually-hidden">
             <tr>
               <th scope="col">节点</th>
               {points.map((_, index) => (

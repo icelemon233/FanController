@@ -40,7 +40,7 @@ namespace CinnaFanCon
             using(var current=Process.GetCurrentProcess())
             {
                 string args="--pipe "+name+" --token "+token+" --parent "+current.Id+" --parentticks "+current.StartTime.ToUniversalTime().Ticks+(demo?" --demo":"");
-                var info=new ProcessStartInfo(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"FanController.Worker.exe"),args)
+                var info=new ProcessStartInfo(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"FanController 风扇控制.exe"),args)
                 {UseShellExecute=elevated,WorkingDirectory=AppDomain.CurrentDomain.BaseDirectory,WindowStyle=ProcessWindowStyle.Hidden};
                 if(elevated)info.Verb="runas";else info.CreateNoWindow=true;
                 if(demo && !elevated && !String.IsNullOrEmpty(demoDirectory))

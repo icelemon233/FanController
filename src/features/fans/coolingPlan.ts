@@ -3,6 +3,8 @@ import {
   type FanProfile,
   type FanRole,
   profileFor,
+  type ProfileSource,
+  selectedProfile,
   readSourceTemperature,
   readTemperature,
   type Snapshot,
@@ -22,10 +24,15 @@ export const roleLabels: Record<FanRole, string> = {
   Unknown: '待确认用途',
 };
 
-export function roleFor(channel: Channel, snapshot: Snapshot): FanRole {
+export function roleFor(
+  channel: Channel,
+  snapshot: Snapshot,
+  source: ProfileSource = 'active',
+): FanRole {
   if (channel.Group === 'GPU') return 'GPU';
   if (/pump|水泵/i.test(channel.Name)) return 'Pump';
-  if (channel.Owned && channel.ActiveProfile?.Role) return channel.ActiveProfile.Role;
+  const role = selectedProfile(channel, snapshot, source)?.Role;
+  if (role) return role;
   return snapshot.Recommendations.find((item) => item.Id === channel.Id)?.Role ?? 'Unknown';
 }
 
@@ -65,15 +72,12 @@ export function quietProfile(
   };
 }
 
-export function createPlanDraft(snapshot: Snapshot): PlanEntry[] {
+export function createPlanDraft(snapshot: Snapshot, source: ProfileSource = 'active'): PlanEntry[] {
   return snapshot.Snapshot.Channels.map((channel) => {
-    const role = roleFor(channel, snapshot);
-    const saved =
-      channel.Owned && channel.ActiveProfile
-        ? channel.ActiveProfile
-        : snapshot.Profiles.find((item) => item.Id === channel.Id);
+    const role = roleFor(channel, snapshot, source);
+    const saved = selectedProfile(channel, snapshot, source);
     const profile = saved
-      ? { ...profileFor(channel, snapshot), Role: role }
+      ? { ...profileFor(channel, snapshot, source), Role: role }
       : quietProfile(channel, snapshot, role);
     const known = role === 'CPU' || role === 'Case' || role === 'GPU';
     return {

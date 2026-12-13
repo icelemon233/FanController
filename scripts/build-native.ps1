@@ -20,17 +20,21 @@ $xml = [xml](Get-Content -LiteralPath (Join-Path $nativeRoot 'app.manifest') -Ra
 $xml.assembly.assemblyIdentity.version = "$version.0"
 $xml.Save($manifest)
 $arguments = @('/nologo', '/platform:x64', '/optimize+', '/codepage:65001', '/r:System.Core.dll', '/r:System.Management.dll', '/r:System.Runtime.Serialization.dll', ('/r:' + (Join-Path $OutputDirectory 'LibreHardwareMonitorLib.dll')), ('/win32manifest:' + $manifest), ('/win32icon:' + (Join-Path $projectRoot 'assets\app.ico')))
-& $compiler @arguments /target:winexe /main:CinnaFanCon.WorkerProgram ('/out:' + (Join-Path $OutputDirectory 'FanController.Worker.exe')) @common $versionSource (Join-Path $nativeRoot 'WorkerProgram.cs')
+& $compiler @arguments /target:winexe /main:CinnaFanCon.WorkerProgram ('/out:' + (Join-Path $OutputDirectory 'FanController 风扇控制.exe')) @common $versionSource (Join-Path $nativeRoot 'WorkerProgram.cs')
 if ($LASTEXITCODE -ne 0) { throw 'Hardware worker compilation failed.' }
+$workerInfo = (Get-Item -LiteralPath (Join-Path $OutputDirectory 'FanController 风扇控制.exe')).VersionInfo
+if ($workerInfo.FileDescription -ne 'FanController 风扇控制' -or $workerInfo.ProductName -ne 'FanController') {
+    throw 'Fan control helper name and file description must identify the product and action.'
+}
 & $compiler @arguments /target:exe /main:CinnaFanCon.BridgeProgram ('/out:' + (Join-Path $OutputDirectory 'FanController.Bridge.exe')) @common $versionSource (Join-Path $nativeRoot 'WorkerClient.cs') (Join-Path $nativeRoot 'BridgeProgram.cs')
 if ($LASTEXITCODE -ne 0) { throw 'Electron hardware bridge compilation failed.' }
-foreach ($name in @('FanController.Bridge.exe.config', 'FanController.Worker.exe.config')) {
+foreach ($name in @('FanController.Bridge.exe.config', 'FanController 风扇控制.exe.config')) {
     Copy-Item -LiteralPath (Join-Path $nativeRoot 'cinna-fanCon.exe.config') -Destination (Join-Path $OutputDirectory $name) -Force
 }
 $after = & node (Join-Path $PSScriptRoot 'cinna-build-inputs.mjs') read $projectRoot native | ConvertFrom-Json
 if ($LASTEXITCODE -ne 0 -or $after.digest -ne $before.digest) { throw 'Native sources changed during compilation.' }
 $outputs = [ordered]@{}
-foreach ($name in @('FanController.Bridge.exe', 'FanController.Worker.exe')) {
+foreach ($name in @('FanController.Bridge.exe', 'FanController 风扇控制.exe')) {
     $file = Join-Path $OutputDirectory $name
     $outputs[[IO.Path]::GetRelativePath($projectRoot, $file).Replace('\', '/')] = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
 }

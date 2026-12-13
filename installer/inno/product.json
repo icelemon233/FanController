@@ -20,11 +20,14 @@
   "LegacyFiles": [
     "Uninstall.exe",
     "cinna-fanCon.exe",
-    "cinna-fanCon.exe.config"
+    "cinna-fanCon.exe.config",
+    "native/FanController.Worker.exe",
+    "native/FanController.Worker.exe.config"
   ],
   "RequiresWebView2": false,
   "BackgroundExecutables": [
     "native/FanController.Bridge.exe",
+    "native/FanController 风扇控制.exe",
     "native/FanController.Worker.exe",
     "FanController.Worker.exe",
     "cinna-fanCon.exe"

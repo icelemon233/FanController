@@ -458,11 +458,8 @@ end;
 
 function MaintenanceExecutable(Uninstalling: Boolean): String;
 begin
-#if ProductKind == "landrop"
+#if MaintenanceHelper != ""
   if Uninstalling then Result := ExpandConstant('{app}\{#MaintenanceHelper}')
-  else begin ExtractTemporaryFile('maintenance.exe'); Result := ExpandConstant('{tmp}\maintenance.exe'); end;
-#elif ProductKind == "network"
-  if Uninstalling then Result := ExpandConstant('{app}\resources\native\NetworkToolbox.Native.exe')
   else begin ExtractTemporaryFile('maintenance.exe'); Result := ExpandConstant('{tmp}\maintenance.exe'); end;
 #else
   Result := '';

@@ -1,15 +1,11 @@
-import { App, Button, Select, Switch, Typography } from 'antd';
-import { ChevronDown, Info, Monitor, Moon, Palette, Power, Sun } from 'lucide-react';
+import { App, Button, Switch, Typography } from 'antd';
 import { useEffect, useState } from 'react';
 import version from '../../version.json';
+import { SwitchRow } from '../cinna/Hub.tsx';
 import { useFanControl } from '../features/fans/FanControlProvider.tsx';
 import type { CloseBehavior, ThemePreference } from '../platform/appearance.ts';
 import type { WindowControls } from './runtime.ts';
-
-function ThemeSymbol({ preference }: { preference: ThemePreference }) {
-  const Icon = preference === 'system' ? Monitor : preference === 'light' ? Sun : Moon;
-  return <Icon aria-hidden="true" />;
-}
+import portrait from '../assets/cinna-portrait.png';
 
 function LoginSetting({ windows }: { windows: WindowControls }) {
   const { message } = App.useApp();
@@ -94,104 +90,94 @@ export default function AppSettings({
   onHelp: () => void;
 }) {
   const { state, controller } = useFanControl();
+  const [tab, setTab] = useState<'general' | 'about'>('general');
   return (
-    <div className="settings-page">
-      <section className="settings-section" aria-labelledby="appearance-heading">
-        <Typography.Title id="appearance-heading" level={4}>
-          <Palette aria-hidden="true" />
-          外观
-        </Typography.Title>
-        <div className="setting-row">
-          <label id="theme-label" htmlFor="app-theme">
-            主题
-          </label>
-          <Select<ThemePreference>
-            id="app-theme"
-            data-testid="theme-select"
-            aria-labelledby="theme-label"
-            value={themePreference}
-            onChange={onTheme}
-            prefix={<ThemeSymbol preference={themePreference} />}
-            suffixIcon={<ChevronDown aria-hidden="true" />}
-            optionRender={({ data }) => (
-              <span className="theme-option" data-testid={`theme-${data.value}`}>
-                <ThemeSymbol
-                  preference={
-                    data.value === 'light' || data.value === 'dark' ? data.value : 'system'
-                  }
-                />
-                {data.label}
-              </span>
-            )}
-            options={[
-              { value: 'system', label: '跟随系统' },
-              { value: 'light', label: '浅色' },
-              { value: 'dark', label: '深色' },
-            ]}
-          />
-        </div>
-      </section>
-      {windows.desktop && (
-        <section className="settings-section" aria-labelledby="window-heading">
-          <Typography.Title id="window-heading" level={4}>
-            <Power aria-hidden="true" />
-            启动与退出
-          </Typography.Title>
-          <LoginSetting windows={windows} />
-          <div className="setting-row">
-            <label htmlFor="resume-on-startup">启动时继续上次调节</label>
-            <Switch
-              id="resume-on-startup"
-              checked={state.resumeOnStartup}
-              onChange={controller.setResumeOnStartup}
-            />
-          </div>
-          <div className="setting-row">
-            <label id="close-label" htmlFor="app-close-behavior">
-              关闭窗口时
-            </label>
-            <Select<CloseBehavior>
-              id="app-close-behavior"
-              data-testid="close-select"
-              aria-labelledby="close-label"
-              value={closeBehavior}
-              onChange={onCloseBehavior}
-              suffixIcon={<ChevronDown aria-hidden="true" />}
-              options={[
-                { value: 'tray', label: '进入托盘' },
-                { value: 'exit', label: '退出应用' },
-              ]}
-            />
-            <Typography.Paragraph type="secondary">
-              {closeBehavior === 'tray' ? '关闭后继续调节风扇。' : '关闭前恢复所有风扇的原设置。'}
-            </Typography.Paragraph>
-          </div>
-          <div className="setting-row">
-            <Typography.Text className="setting-label">退出应用</Typography.Text>
-            <Button danger disabled={busy} onClick={() => windows.act('exit')}>
-              恢复原设置并退出
-            </Button>
-            <Typography.Paragraph type="secondary">
-              若恢复失败，应用会保持运行。
-            </Typography.Paragraph>
-          </div>
-        </section>
-      )}
-      <section className="settings-section" aria-labelledby="about-heading">
-        <Typography.Title id="about-heading" level={4}>
-          <Info aria-hidden="true" />
-          关于
-        </Typography.Title>
-        <div className="about-details">
+    <>
+      <div className="settings-tabs">
+        <SwitchRow
+          label="设置内容"
+          value={tab}
+          onChange={setTab}
+          options={
+            [
+              ['general', '偏好设置'],
+              ['about', '关于'],
+            ] as const
+          }
+        />
+      </div>
+      {tab === 'about' ? (
+        <section className="fan-about">
           <div>
-            <Typography.Text>FanController</Typography.Text>
-            <Typography.Paragraph type="secondary">
-              {version.version} · 开发者 Cinna
-            </Typography.Paragraph>
+            <h2>FanController</h2>
+            <p>风扇调节与温度监测</p>
+            <dl>
+              <dt>版本</dt>
+              <dd>{version.version}</dd>
+              <dt>开发者</dt>
+              <dd>Cinna</dd>
+            </dl>
+            <Button onClick={onHelp}>使用帮助</Button>
           </div>
-          <Button onClick={onHelp}>使用帮助</Button>
+          <img src={portrait} alt="Cinna" draggable={false} />
+        </section>
+      ) : (
+        <div className="settings-page">
+          {windows.desktop && (
+            <section className="settings-section">
+              <h2>启动与后台</h2>
+              <LoginSetting windows={windows} />
+              <div className="setting-row">
+                <label htmlFor="resume-on-startup">启动时继续上次调节</label>
+                <Switch
+                  id="resume-on-startup"
+                  checked={state.resumeOnStartup}
+                  disabled={busy}
+                  onChange={controller.setResumeOnStartup}
+                />
+              </div>
+              <div className="setting-row">
+                <span>关闭窗口时</span>
+                <SwitchRow<CloseBehavior>
+                  value={closeBehavior}
+                  label="关闭窗口时"
+                  options={[
+                    ['tray', '保留在托盘'],
+                    ['exit', '退出并恢复原设置'],
+                  ]}
+                  onChange={onCloseBehavior}
+                />
+              </div>
+            </section>
+          )}
+          <section className="settings-section">
+            <h2>外观</h2>
+            <div className="setting-row">
+              <span>主题</span>
+              <SwitchRow<ThemePreference>
+                label="主题"
+                value={themePreference}
+                onChange={onTheme}
+                options={[
+                  ['system', '跟随系统'],
+                  ['light', '浅色'],
+                  ['dark', '深色'],
+                ]}
+              />
+            </div>
+          </section>
+          {windows.desktop && (
+            <section className="settings-section">
+              <div className="setting-row">
+                <span>退出时恢复原设置，恢复失败时保持运行</span>
+                <Button danger disabled={busy} onClick={() => windows.act('exit')}>
+                  立即退出
+                </Button>
+              </div>
+            </section>
+          )}
         </div>
-      </section>
-    </div>
+      )}
+    </>
   );
 }

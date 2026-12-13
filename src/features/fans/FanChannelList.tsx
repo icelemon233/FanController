@@ -1,3 +1,4 @@
+import { Fan, Gpu } from 'lucide-react';
 import { Checkbox, Select, Typography } from 'antd';
 import { type PlanEntry, roleLabels } from './coolingPlan.ts';
 import { channelGroups } from './editorDraft.ts';
@@ -20,6 +21,7 @@ export default function FanChannelList({
   entries?: PlanEntry[];
   onInclude?: (id: string, included: boolean) => void;
 }) {
+  if (!entries && snapshot.Snapshot.Channels.length < 2) return null;
   const selected = entries?.find((entry) => entry.profile.Id === selectedId);
   const included = entries?.filter((entry) => entry.included).length ?? 0;
   const inclusion = (entry: PlanEntry, compact = false) => (
@@ -36,7 +38,7 @@ export default function FanChannelList({
   return (
     <aside className="channel-panel" aria-label={entries ? '参与方案的风扇' : '选择风扇'}>
       <div className="channel-panel-heading">
-        <Typography.Text strong>{entries ? '参与调节' : '风扇'}</Typography.Text>
+        <Typography.Text strong>{entries ? '参与调节' : '风扇通道'}</Typography.Text>
         <Typography.Text type="secondary">
           {entries ? `${included} / ${entries.length}` : `${snapshot.Snapshot.Channels.length} 组`}
         </Typography.Text>
@@ -90,13 +92,18 @@ export default function FanChannelList({
                     disabled={busy}
                     onClick={() => onSelect(channel.Id)}
                   >
+                    {channel.Group === 'GPU' ? (
+                      <Gpu aria-hidden="true" />
+                    ) : (
+                      <Fan aria-hidden="true" />
+                    )}
                     <span className="channel-name" title={name}>
                       {name}
                     </span>
-                    <span className="channel-reading">
+                    <span className="channel-reading" title={status}>
                       {entry?.profile.Role === 'Unknown' || entry?.profile.Role === 'Pump'
                         ? roleLabels[entry.profile.Role]
-                        : `${status} · ${rpm === null ? '—' : Math.round(rpm)} RPM`}
+                        : `${rpm === null ? '—' : Math.round(rpm).toLocaleString('en-US')} RPM`}
                     </span>
                   </button>
                 </div>

@@ -1,3 +1,4 @@
+import { appendSample, type Sample } from './timeline.ts';
 import type { ChoicePreference } from '../../platform/preferences.ts';
 import { type Scheduler, systemScheduler } from '../../platform/scheduler.ts';
 import type { FanCommand, FanEvent, FanGateway } from './api/gateway.ts';
@@ -20,6 +21,7 @@ export interface FanState {
   connection: ConnectionState;
   snapshot?: Snapshot;
   history: { cpu: (number | null)[]; gpu: (number | null)[]; hotspot: (number | null)[] };
+  timeline: readonly Sample[];
   selectedMode: CoolingMode;
   resumeOnStartup: boolean;
   busy: FanOperation | null;
@@ -43,6 +45,7 @@ export function createFanController(
   let state: FanState = {
     connection: { kind: 'connecting' },
     history: { cpu: [], gpu: [], hotspot: [] },
+    timeline: [],
     selectedMode: loaded.value,
     resumeOnStartup: !startup?.issue && (startup?.value === 'resume' || startup?.value === 'last'),
     busy: null,
@@ -115,6 +118,7 @@ export function createFanController(
       update({
         connection: { kind: fresh ? 'ready' : 'stale' },
         snapshot: event,
+        timeline: fresh ? appendSample(state.timeline, event) : state.timeline,
         history:
           fresh && event.Snapshot.Time !== state.snapshot?.Snapshot.Time
             ? {

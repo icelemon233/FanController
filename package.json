@@ -46,7 +46,7 @@
     "pnpm": "11.25.0"
   },
   "author": "Cinna",
-  "version": "1.3.1",
+  "version": "1.4.0",
   "description": "FanController Windows desktop application",
   "main": "desktop/main.cjs",
   "license": "UNLICENSED",
@@ -63,6 +63,7 @@
       "dist/**/*",
       "desktop/**/*",
       "assets/app.ico",
+      "src/assets/tray.png",
       "src/design/window-shell.json",
       "version.json",
       "package.json"
@@ -76,9 +77,11 @@
         "from": "native/publish",
         "to": "native",
         "filter": [
-          "*.exe",
+          "FanController.Bridge.exe",
+          "FanController 风扇控制.exe",
           "*.dll",
-          "*.config"
+          "FanController.Bridge.exe.config",
+          "FanController 风扇控制.exe.config"
         ]
       },
       {

@@ -29,7 +29,13 @@ export default function PlanReview({
             label: profile.Name,
             extra: (
               <Tag color={profile.Mode !== 0 ? 'processing' : owned ? 'warning' : undefined}>
-                {profile.Mode !== 0 ? '接管并调节' : owned ? '恢复原设置' : '保留原设置'}
+                {profile.Mode !== 0
+                  ? '接管并调节'
+                  : profile.Excluded
+                    ? owned
+                      ? '恢复原设置并排除'
+                      : '排除'
+                    : '保留原设置'}
               </Tag>
             ),
             children: (
@@ -72,11 +78,9 @@ export default function PlanReview({
           };
         })}
       />
-      <Alert
-        type="info"
-        showIcon
-        title="未勾选的风扇将使用原设置，安静、自动和冷却都将跳过这些风扇。"
-      />
+      {profiles.some((p) => p.Excluded) && (
+        <Alert type="info" showIcon title="已排除的风扇将使用原设置，安静、自动和冷却都将跳过。" />
+      )}
     </section>
   );
 }

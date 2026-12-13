@@ -3,6 +3,9 @@ import 'antd/dist/reset.css';
 import version from '../version.json' with { type: 'json' };
 import App from './app/App.tsx';
 import './styles/fans.css';
+import './cinna/hub.css';
+import './styles/instruments.css';
+import './styles/overview.css';
 
 document.documentElement.dataset.appVersion = version.version;
 

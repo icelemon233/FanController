@@ -64,7 +64,7 @@ if (
 const payload = path.join(output, 'win-unpacked');
 await fs.access(path.join(payload, 'FanController.exe'));
 await fs.access(path.join(payload, 'native/FanController.Bridge.exe'));
-await fs.access(path.join(payload, 'native/FanController.Worker.exe'));
+await fs.access(path.join(payload, 'native/FanController 风扇控制.exe'));
 const record = {
   version: product.version,
   payload,

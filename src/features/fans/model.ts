@@ -179,14 +179,25 @@ export function evaluateProfile(profile: FanProfile, temperature: number): numbe
   }
   return Math.max(profile.Minimum, last.Duty);
 }
-export function profileFor(channel: Channel, snapshot: Snapshot): FanProfile {
-  const custom = snapshot.Profiles.find((profile) => profile.Id === channel.Id);
-  const saved =
-    isCoolingMode(snapshot.Snapshot.CoolingMode) && custom
-      ? custom
-      : channel.Owned && channel.ActiveProfile
-        ? channel.ActiveProfile
-        : custom;
+export type ProfileSource = 'active' | 'saved';
+
+export function selectedProfile(
+  channel: Channel,
+  snapshot: Snapshot,
+  source: ProfileSource = 'active',
+) {
+  const custom = snapshot.Profiles.find((item) => item.Id === channel.Id);
+  const active =
+    channel.Owned && channel.ActiveProfile?.Id === channel.Id ? channel.ActiveProfile : undefined;
+  return source === 'saved' ? (custom ?? active) : (active ?? custom);
+}
+
+export function profileFor(
+  channel: Channel,
+  snapshot: Snapshot,
+  source: ProfileSource = 'active',
+): FanProfile {
+  const saved = selectedProfile(channel, snapshot, source);
   if (saved)
     return {
       ...structuredClone(saved),
@@ -207,19 +218,20 @@ export function profileFor(channel: Channel, snapshot: Snapshot): FanProfile {
   };
 }
 export function rpmFor(channel: Channel, snapshot: Snapshot): number | null {
-  const profile =
-    channel.Owned && channel.ActiveProfile
-      ? channel.ActiveProfile
-      : snapshot.Profiles.find((p) => p.Id === channel.Id);
+  const profile = selectedProfile(channel, snapshot);
   const id = profile?.RpmId ?? channel.DefaultRpmId;
   const sensor = snapshot.Snapshot.Sensors.find((s) => s.Id === id && s.Kind === 'Fan');
   if (
     !sensor ||
+    !Number.isFinite(dateValue(sensor.Time)) ||
+    !Number.isFinite(dateValue(snapshot.Snapshot.Time)) ||
     dateValue(snapshot.Snapshot.Time) - dateValue(sensor.Time) > 3000 ||
     dateValue(snapshot.Snapshot.Time) - dateValue(sensor.Time) < -1000
   )
     return null;
-  return sensor.Value !== null && sensor.Value >= 0 ? sensor.Value : null;
+  return sensor.Value !== null && Number.isFinite(sensor.Value) && sensor.Value >= 0
+    ? sensor.Value
+    : null;
 }
 export function validateProfile(profile: FanProfile): string | null {
   if (profile.Role != null && !['CPU', 'GPU', 'Case', 'Pump', 'Unknown'].includes(profile.Role))
@@ -273,11 +285,28 @@ export function gpuName(frame: Frame) {
   return frame.Sensors.find((sensor) => sensor.Group === 'GPU')?.Device ?? frame.Gpu;
 }
 
+export function channelAvailability(channel: Channel | undefined, snapshot: Snapshot) {
+  if (!channel) return { excluded: false, reason: '未检测到可控风扇' };
+  const excluded = !channel.Owned && Boolean(selectedProfile(channel, snapshot)?.Excluded);
+  if (excluded) return { excluded, reason: '已排除' };
+  const recommendation = snapshot.Recommendations.find((item) => item.Id === channel.Id);
+  if (recommendation?.Eligible) return { excluded, reason: null };
+  const reason =
+    recommendation?.Role === 'Unknown'
+      ? '请先在风扇调节中确认用途'
+      : recommendation?.Reason || '暂无可用的散热模式';
+  return { excluded, reason };
+}
+
 export function summarizeFans(snapshot: Snapshot) {
   const frame = snapshot.Snapshot;
   return {
     active: frame.Channels.filter((channel) => channel.Owned).length,
-    eligible: snapshot.Recommendations.filter((item) => item.Eligible).length,
+    eligible: frame.Channels.filter(
+      (channel) =>
+        !selectedProfile(channel, snapshot)?.Excluded &&
+        snapshot.Recommendations.some((item) => item.Id === channel.Id && item.Eligible),
+    ).length,
     needsSetup: !frame.Administrator || !frame.PawnIoInstalled,
     abnormal: frame.Channels.filter((channel) => channel.Error || channel.Status.includes('保护')),
   };

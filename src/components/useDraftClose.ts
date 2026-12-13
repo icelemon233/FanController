@@ -4,16 +4,14 @@ import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 export type DraftGuard = (action: () => void) => void;
 
 export function useDraftClose(
-  value: unknown,
+  dirty: boolean,
   busy: boolean,
   onClose: () => void,
   registerGuard?: (guard: DraftGuard | null) => void,
 ) {
   const { modal } = App.useApp();
-  const initial = useRef(JSON.stringify(value));
   const confirming = useRef(false);
   const exitApproved = useRef(false);
-  const dirty = JSON.stringify(value) !== initial.current;
   const latest = useRef({ busy, dirty, onClose });
   latest.current = { busy, dirty, onClose };
   const close = useCallback(

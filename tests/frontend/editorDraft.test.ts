@@ -1,11 +1,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { channelAvailability, summarizeFans } from '../../src/features/fans/model.ts';
 import { createDemoSnapshot } from '../../src/features/fans/api/demoData.ts';
-import { quietProfile } from '../../src/features/fans/coolingPlan.ts';
+import { createPlanDraft, quietProfile } from '../../src/features/fans/coolingPlan.ts';
 import {
   controlChoice,
+  currentPlan,
+  updatePlanEdits,
   effectiveProfile,
   prepareSingleProfile,
+  sameFanProfile,
+  planChanges,
   singleFanDraft,
   singleFanError,
 } from '../../src/features/fans/editorDraft.ts';
@@ -107,4 +112,111 @@ test('review respects hardware range while preserving the original saved curve',
   assert.equal(visible.Manual, 23);
   assert.equal(visible.Points.at(-1)?.Duty, 95);
   assert.deepEqual(profile, original);
+});
+
+test('opening a preset never substitutes a different saved fixed output or curve', () => {
+  const snapshot = createDemoSnapshot();
+  const gpu = snapshot.Snapshot.Channels.find((channel) => channel.Group === 'GPU');
+  assert.ok(gpu);
+  const saved = { ...quietProfile(gpu, snapshot), Mode: 1 as const, Manual: 64 };
+  const active = { ...quietProfile(gpu, snapshot), Minimum: 40, RiseSeconds: 1, FallSeconds: 8 };
+  snapshot.Profiles = [saved];
+  snapshot.Snapshot.CoolingMode = '强冷';
+  Object.assign(gpu, { Owned: true, Mode: 2, ActiveProfile: active });
+  const draft = singleFanDraft(gpu, snapshot);
+  assert.equal(draft.Mode, 2);
+  assert.equal(draft.Minimum, 40);
+  assert.deepEqual(draft.Points, active.Points);
+  const first = draft.Points[0];
+  assert.ok(first);
+  first.Duty = 50;
+  assert.notEqual(active.Points[0]?.Duty, 50);
+  assert.equal(singleFanDraft(gpu, snapshot, 'saved').Manual, 64);
+  assert.equal(saved.Manual, 64);
+});
+
+test('batch submission only touches changed fans, preserving active presets and saved custom curves', () => {
+  const snapshot = createDemoSnapshot();
+  const [a, b] = snapshot.Snapshot.Channels;
+  assert.ok(a && b);
+  snapshot.Snapshot.Channels = [a, b];
+  for (const ch of [a, b]) {
+    const base = quietProfile(ch, snapshot);
+    snapshot.Profiles.push({ ...base, Mode: 1, Manual: 64 });
+    Object.assign(ch, { Owned: true, Mode: 2, ActiveProfile: { ...base, Minimum: 52 } });
+  }
+  snapshot.Snapshot.CoolingMode = '强冷';
+  const live = createPlanDraft(snapshot);
+  assert.deepEqual(planChanges(live, snapshot), []);
+  const first = live[0];
+  assert.ok(first);
+  first.profile.Minimum = 60;
+  assert.deepEqual(
+    planChanges(live, snapshot).map((p) => p.Id),
+    [a.Id],
+  );
+  const saved = createPlanDraft(snapshot, 'saved');
+  assert.deepEqual(
+    planChanges(saved, snapshot).map((p) => p.Manual),
+    [64, 64],
+  );
+  assert.ok(sameFanProfile(first.profile, structuredClone(first.profile)));
+  assert.ok(!sameFanProfile(first.profile, singleFanDraft(a, snapshot)));
+  first.included = false;
+  assert.equal(planChanges(live, snapshot)[0]?.Excluded, true);
+});
+
+test('editing one channel ignores other saved but released controls and live presets', () => {
+  const snapshot = createDemoSnapshot();
+  const [a, b, c] = snapshot.Snapshot.Channels;
+  assert.ok(a && b && c);
+  const saved = { ...quietProfile(a, snapshot), Mode: 1 as const, Manual: 71 };
+  snapshot.Profiles = [saved, { ...quietProfile(b, snapshot), Manual: 48 }];
+  for (const channel of [b, c]) {
+    Object.assign(channel, {
+      Owned: true,
+      ActiveProfile: { ...quietProfile(channel, snapshot), Minimum: 44 },
+    });
+  }
+  const [inactive, live, other] = currentPlan(snapshot);
+  assert.ok(inactive && live && other);
+  assert.equal(inactive.included, false);
+  assert.equal(inactive.profile.Manual, 71);
+  assert.equal(live.profile.Minimum, 44);
+  const edits = updatePlanEdits(new Map(), live, (entry) => ({
+    ...entry,
+    profile: { ...entry.profile, Minimum: 50 },
+  }));
+  assert.deepEqual(
+    planChanges([...edits.values()], snapshot).map((p) => [p.Id, p.Minimum]),
+    [[b.Id, 50]],
+  );
+  assert.equal(updatePlanEdits(edits, live, () => live).size, 0);
+  const include = updatePlanEdits(new Map(), inactive, (entry) => ({ ...entry, included: true }));
+  assert.deepEqual(
+    planChanges([...include.values()], snapshot).map((p) => p.Id),
+    [a.Id],
+  );
+  assert.equal(saved.Manual, 71);
+});
+
+test('home distinguishes excluded channels, unavailable temperatures and missing hardware', () => {
+  const snapshot = createDemoSnapshot();
+  const [cpu, , , gpu] = snapshot.Snapshot.Channels;
+  const rec = snapshot.Recommendations[0];
+  assert.ok(cpu && gpu && rec);
+  snapshot.Snapshot.Channels = [gpu];
+  snapshot.Profiles = [{ ...quietProfile(gpu, snapshot), Mode: 0, Excluded: true }];
+  assert.equal(summarizeFans(snapshot).eligible, 0);
+  assert.equal(channelAvailability(gpu, snapshot).excluded, true);
+  snapshot.Snapshot.Channels = [cpu];
+  snapshot.Snapshot.Administrator = false;
+  Object.assign(rec, { Eligible: false, Reason: '等待有效 CPU 温度' });
+  assert.equal(channelAvailability(cpu, snapshot).reason, '等待有效 CPU 温度');
+  assert.equal(summarizeFans(snapshot).needsSetup, true);
+  rec.Role = 'Unknown';
+  assert.match(channelAvailability(cpu, snapshot).reason ?? '', /确认用途/);
+  snapshot.Snapshot.Channels = [];
+  assert.equal(summarizeFans(snapshot).eligible, 0);
+  assert.equal(channelAvailability(undefined, snapshot).reason, '未检测到可控风扇');
 });

@@ -22,7 +22,11 @@
     "pnpm-lock.yaml",
     "version.json",
     "scripts/cinna-build-inputs.mjs",
-    "scripts/cinna-product.json"
+    "scripts/cinna-product.json",
+    "scripts/icon-set.json",
+    "scripts/cinna-icons.mjs",
+    "assets/app.ico",
+    "docs/brand/cinna-app-icon.png"
   ],
   "nativeInputs": [
     "native",
@@ -31,7 +35,10 @@
     "scripts/dependencies.json",
     "scripts/restore-dependencies.ps1",
     "scripts/cinna-build-inputs.mjs",
-    "scripts/cinna-product.json"
+    "scripts/cinna-product.json",
+    "scripts/icon-set.json",
+    "scripts/cinna-icons.mjs",
+    "assets/app.ico"
   ],
   "buildExcludes": [
     "native/bin",

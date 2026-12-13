@@ -24,7 +24,6 @@ export default function App() {
               onTheme={choose}
               windows={runtime.windows}
               closePreference={runtime.closeBehavior}
-              navigationPreference={runtime.navigation}
             />
           </FanControlProvider>
         </AppBoundary>

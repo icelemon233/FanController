@@ -17,7 +17,7 @@ foreach($fanMode in @('Crash','Eof','StartupExit','NoSnapshot','RefuseStop')){
   New-Item -ItemType Directory -Path $fanCase | Out-Null
   Copy-Item -LiteralPath (Join-Path $fanApp 'FanController.Bridge.exe') -Destination $fanCase
   Get-ChildItem -LiteralPath $fanApp -Filter '*.dll' -File | Copy-Item -Destination $fanCase
-  Copy-Item -LiteralPath (Join-Path $fanFixture 'ConnectionFixture.exe') -Destination (Join-Path $fanCase 'FanController.Worker.exe')
+  Copy-Item -LiteralPath (Join-Path $fanFixture 'ConnectionFixture.exe') -Destination (Join-Path $fanCase 'FanController 风扇控制.exe')
   Copy-Item -LiteralPath (Join-Path $fanFixture 'WorkerConnectionTests.exe') -Destination $fanCase
   [IO.File]::WriteAllText((Join-Path $fanCase 'fixture-mode.txt'),$fanMode)
   $fanReport=Join-Path $fanReports ('worker-connection-'+$fanMode+'.txt')

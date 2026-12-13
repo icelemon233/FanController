@@ -37,28 +37,6 @@ export default function FanSensors() {
           </div>
         ))}
       </div>
-      {frame.ControlEvents?.length ? (
-        <details className="control-log">
-          <summary>调节记录</summary>
-          <ol>
-            {frame.ControlEvents.map(({ time, message }) => (
-              <li key={time + message}>
-                <time dateTime={time}>
-                  {new Date(time).toLocaleString('zh-CN', {
-                    month: '2-digit',
-                    day: '2-digit',
-                    hour: '2-digit',
-                    minute: '2-digit',
-                    second: '2-digit',
-                    hour12: false,
-                  })}
-                </time>
-                <span>{message}</span>
-              </li>
-            ))}
-          </ol>
-        </details>
-      ) : null}
       <Card className="sensor-workbench">
         <div className="workbench-heading">
           <Space size={12}>

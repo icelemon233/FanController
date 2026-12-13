@@ -1,273 +1,357 @@
-import { Button, Card, Space, Typography } from 'antd';
 import {
+  Activity,
+  ChartSpline,
   Cpu,
   Fan,
   Gauge,
   Gpu,
   Leaf,
+  PcCase,
   RotateCcw,
-  RotateCw,
   ShieldCheck,
   SlidersHorizontal,
   Snowflake,
 } from 'lucide-react';
-import { useState } from 'react';
+import { Hub, HubLink } from '../../cinna/Hub.tsx';
 import { useFanControl } from './FanControlProvider.tsx';
-import FanTable from './FanTable.tsx';
+import { FanInstrument } from './Instruments.tsx';
 import {
-  type CoolingMode,
+  channelAvailability,
   channelName,
   coolingModeLabels,
-  gpuName,
-  isCoolingMode,
-  readTemperature,
   readSourceTemperature,
+  readTemperature,
   readGpuHotspot,
+  rpmFor,
   summarizeFans,
 } from './model.ts';
-import SingleFanMonitor from './SingleFanMonitor.tsx';
-import MiniTrend from './TemperatureTrend.tsx';
+import { plotLines, primaryChannel } from './timeline.ts';
 
-const { Text, Title } = Typography;
 const modes = [
   { value: '静音', key: 'quiet', icon: Leaf },
   { value: '均衡', key: 'auto', icon: Gauge },
   { value: '强冷', key: 'cool', icon: Snowflake },
 ] as const;
-
-export default function FanOverview({
-  onConfigure,
-  onPlan,
-  onHelp,
-}: {
-  onConfigure: (id: string) => void;
-  onPlan: () => void;
-  onHelp: () => void;
-}) {
+type Props = {
+  dark: boolean;
+  onConfigure: (id?: string) => void;
+  onDevices: () => void;
+  onMonitor: () => void;
+  onSetup: () => void;
+};
+export default function FanOverview({ dark, onConfigure, onDevices, onMonitor, onSetup }: Props) {
   const { state, controller } = useFanControl();
-  const [pending, setPending] = useState<CoolingMode | null>(null);
   const snapshot = state.snapshot;
   if (!snapshot) return null;
-  const { active, eligible } = summarizeFans(snapshot);
   const frame = snapshot.Snapshot;
-  const only = frame.Channels.length === 1 ? frame.Channels[0] : null;
-  const singleName = only ? channelName(only, snapshot) : null;
-  const cpuValue = readTemperature(frame, 'CPU');
-  const gpuValue = readTemperature(frame, 'GPU');
-  const hotspotValue = readGpuHotspot(frame);
-  const showHotspot =
-    cpuValue === null &&
-    hotspotValue !== null &&
-    gpuValue !== null &&
-    frame.Sensors.some(
-      (sensor) =>
-        sensor.Group === 'GPU' &&
-        sensor.Kind === 'Temperature' &&
-        !/hotspot|hot spot|热点|junction|memory|vram/i.test(sensor.Name) &&
-        readSourceTemperature(frame, sensor.Id) !== null,
-    );
-  const groups = showHotspot ? (['GPU', 'hotspot'] as const) : (['CPU', 'GPU'] as const);
+  const { active, eligible, needsSetup, abnormal } = summarizeFans(snapshot);
+  const main = primaryChannel(snapshot);
+  const isGpu = main?.Group === 'GPU';
+  const { excluded, reason } = channelAvailability(main, snapshot);
   const connected = state.connection.kind === 'ready';
   const busy = Boolean(state.busy);
-  const current = connected && active ? frame.CoolingMode : null;
   const waiting = snapshot.RecoveryPending === true;
-  const needsRelease = waiting || active > 0 || frame.Channels.some((item) => Boolean(item.Error));
+  const available = connected && !waiting;
+  const current = available && active ? frame.CoolingMode : null;
+  const release = waiting || active > 0 || frame.Channels.some((c) => Boolean(c.Error));
   const canResume =
-    !needsRelease &&
-    (frame.HasLastPlan ||
-      snapshot.Profiles.some((profile) => profile.Mode !== 0 && !profile.Excluded));
-  const apply = async (mode: CoolingMode) => {
-    if (pending || busy || !connected || !eligible) return;
-    setPending(mode);
-    try {
-      await controller.applyMode(mode);
-    } finally {
-      setPending(null);
-    }
-  };
-  return (
+    !release && (frame.HasLastPlan || snapshot.Profiles.some((p) => p.Mode !== 0 && !p.Excluded));
+  const mainRpm = main && available ? rpmFor(main, snapshot) : null;
+  const target = available && main?.Owned && !main.Error ? main.Target : null;
+  const ownSensor =
+    main && isGpu ? frame.Sensors.find((s) => s.Id === main.Id + '/temperature') : undefined;
+  const temperature = available
+    ? ownSensor
+      ? readSourceTemperature(frame, ownSensor.Id)
+      : readTemperature(frame, isGpu ? 'GPU' : 'CPU')
+    : null;
+  const other = available
+    ? isGpu
+      ? (readTemperature(frame, 'CPU') ?? readGpuHotspot(frame))
+      : (readTemperature(frame, 'GPU') ?? readTemperature(frame, 'CPU'))
+    : null;
+  const showHotspot = isGpu && readTemperature(frame, 'CPU') === null;
+  const otherName = showHotspot
+    ? '热点'
+    : !isGpu && readTemperature(frame, 'GPU') !== null
+      ? 'GPU'
+      : 'CPU';
+  const rows = state.timeline,
+    at = rows.at(-1)?.at ?? 0;
+  const group = otherName === 'CPU' ? 'cpu' : otherName === 'GPU' ? 'gpu' : 'hotspot';
+  const trend = plotLines(
+    rows,
+    rows.map((r) => r[group]),
+    at - 60000,
+    at,
+    110,
+  );
+  const profile = main?.Owned ? main.ActiveProfile : null;
+  const points = profile?.Mode === 2 ? profile.Points : [];
+  const dots = points.map((pt) => ({
+    x: Math.min(111, Math.max(1, (111 * (pt.Temperature - 20)) / 90)),
+    y: 37 - Math.max(profile?.Minimum ?? 0, pt.Duty) * 0.34,
+  }));
+  const status = !connected
+    ? '读数暂停'
+    : waiting
+      ? '等待设备'
+      : main?.Error
+        ? '控制异常'
+        : main?.Owned
+          ? main.Status
+          : excluded
+            ? '已排除'
+            : main
+              ? '原设置'
+              : '未检测到可控风扇';
+  const values = frame.Channels.map((c) => (available ? rpmFor(c, snapshot) : null));
+  const spinning = values.filter((n) => n !== null && n > 0).length;
+  const primary = main ? channelName(main, snapshot) : '风扇控制';
+  const edit = () => (main ? onConfigure(main.Id) : onDevices());
+  const deviceCount = frame.Channels.length;
+  const Icon = isGpu ? Gpu : Cpu;
+  const cards = (
     <>
-      <section className="overview-board" aria-label="散热控制与温度">
-        <div className="mode-panel">
-          <div className="mode-heading">
-            <Title level={4}>散热模式</Title>
-            <Button
-              type="link"
-              data-testid="configure-plan"
-              icon={<SlidersHorizontal aria-hidden="true" />}
-              disabled={busy || !frame.Channels.length}
-              onClick={onPlan}
+      <HubLink
+        title="风扇调节"
+        icon={<ChartSpline aria-hidden="true" />}
+        value={target === null ? '—' : Math.round(target)}
+        unit={target === null ? (excluded ? '已排除' : '未设目标') : '% 输出'}
+        testId="configure-channel"
+        onClick={edit}
+        chart={
+          dots.length > 1 ? (
+            <svg aria-hidden="true" viewBox="0 0 114 40">
+              <polyline
+                points={dots.map((p) => p.x + ',' + p.y).join(' ')}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              />
+              {dots.map((p, i) => (
+                <circle
+                  key={points[i]?.Temperature}
+                  cx={p.x}
+                  cy={p.y}
+                  r="3"
+                  fill="var(--cn-paper)"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                />
+              ))}
+            </svg>
+          ) : null
+        }
+      />
+      <HubLink
+        title="设备管理"
+        tone="violet"
+        icon={<PcCase aria-hidden="true" />}
+        value={available && values.some((n) => n !== null) ? spinning : '—'}
+        unit={'/ ' + deviceCount + ' 组有转速'}
+        testId="nav-devices"
+        onClick={onDevices}
+        chart={
+          values.length > 0 ? (
+            <svg
+              aria-hidden="true"
+              viewBox={`0 0 ${Math.max(80, Math.min(values.length, 12) * 12)} 36`}
             >
-              自定义方案
-            </Button>
-          </div>
-          <div className="mode-choices">
-            {modes.map(({ value, icon: Icon, key }) => (
-              <Button
-                key={value}
-                data-testid={`mode-${key}`}
-                icon={<Icon aria-hidden="true" />}
-                type={current === value ? 'primary' : 'default'}
-                aria-pressed={current === value}
-                loading={pending === value}
-                disabled={busy || !connected || !eligible}
-                onClick={() => void apply(value)}
-              >
-                {coolingModeLabels[value]}
-              </Button>
-            ))}
-          </div>
-          <div className="mode-summary">
-            <span role="status">
-              {!connected
-                ? '读数已暂停'
-                : waiting
-                  ? '等待设备就绪'
-                  : active
-                    ? `${isCoolingMode(current) ? coolingModeLabels[current] : current === '自定义' ? '自定义' : '调节中'} · 已接管 ${active} / ${frame.Channels.length} 组`
-                    : !eligible
-                      ? '没有可用的预设风扇'
-                      : '使用原设置'}
-            </span>
-            {canResume ? (
-              <Button
-                type="text"
-                size="small"
-                data-testid="resume-saved"
-                disabled={busy || !connected}
-                loading={state.busy === 'resumeSaved'}
-                onClick={() => controller.resumeSaved()}
-              >
-                应用已保存方案
-              </Button>
-            ) : (
-              <Button
-                type="text"
-                size="small"
-                data-testid="release-all"
-                icon={<RotateCcw aria-hidden="true" />}
-                disabled={busy || !connected || !needsRelease}
-                loading={state.busy === 'release'}
-                onClick={() => controller.release()}
-              >
-                {waiting ? '取消恢复' : '恢复原设置'}
-              </Button>
-            )}
-          </div>
-        </div>
-        <div className="thermal-readings">
-          {groups.map((group) => {
-            const hotspot = group === 'hotspot';
-            const value = connected
-              ? hotspot
-                ? hotspotValue
-                : group === 'CPU'
-                  ? cpuValue
-                  : gpuValue
-              : null;
-            const cpu = group === 'CPU';
-            const Icon = cpu ? Cpu : Gpu;
-            const model = hotspot
-              ? `与核心相差 ${Math.abs(Math.round((hotspotValue ?? 0) - (gpuValue ?? 0)))}°C`
-              : (cpu ? frame.Cpu : gpuName(frame)) || '未识别设备';
-            const level =
-              value === null
-                ? undefined
-                : value >= (hotspot ? 105 : 90)
-                  ? 'danger'
-                  : value >= (hotspot ? 90 : 75)
-                    ? 'warning'
-                    : undefined;
-            return (
-              <div className="temperature-panel" key={group} data-group={group}>
-                <div className="temperature-label">
-                  <Icon aria-hidden="true" />
-                  {hotspot ? 'GPU 热点' : showHotspot ? 'GPU 核心' : `${group} 温度`}
-                  {level && <Text type={level}>{level === 'danger' ? '高温' : '较热'}</Text>}
-                </div>
-                <div className="stat-value-row">
-                  <span className="temperature-value" data-level={level}>
-                    {value === null ? '—' : Math.round(value)}
-                    {value !== null && <span className="temperature-unit">°C</span>}
-                  </span>
-                  <MiniTrend
-                    values={
-                      value === null
-                        ? []
-                        : cpu
-                          ? state.history.cpu
-                          : hotspot
-                            ? state.history.hotspot
-                            : state.history.gpu
-                    }
-                    color="var(--trend-color)"
-                  />
-                </div>
-                <Text type="secondary" className="stat-subtitle" title={model}>
-                  {!connected ? '读数已过期' : value === null ? '暂无温度读数' : model}
-                </Text>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-      <Card className="fan-workbench">
-        <div className="workbench-heading">
-          <div className="fan-heading">
-            <Fan aria-hidden="true" />
-            <Title level={4} title={singleName ?? undefined}>
-              {singleName || '风扇'}
-            </Title>
-            {!only && <Text type="secondary">{frame.Channels.length} 组</Text>}
-          </div>
-          <Space size={8}>
-            <Button
-              type="text"
-              icon={<RotateCw aria-hidden="true" />}
-              loading={state.busy === 'rescan'}
-              disabled={busy || !connected}
-              onClick={() => controller.rescan()}
-            >
-              重新检测
-            </Button>
-            {only && (
-              <Button
-                icon={<SlidersHorizontal aria-hidden="true" />}
-                data-testid={`configure-${only.Id}`}
-                aria-label={`调节${singleName}`}
-                disabled={busy}
-                onClick={() => onConfigure(only.Id)}
-              >
-                调节
-              </Button>
-            )}
-          </Space>
-        </div>
-        {only ? (
-          <SingleFanMonitor
-            key={only.Id}
-            snapshot={snapshot}
-            channel={only}
-            connected={connected}
-          />
-        ) : (
-          <FanTable
-            snapshot={snapshot}
-            connected={connected}
-            busy={busy}
-            onConfigure={onConfigure}
-          />
-        )}
-        <div className="workbench-footer">
-          <Space size={8}>
-            <ShieldCheck aria-hidden="true" />
-            <Text type="secondary">高温保护优先于手动设置</Text>
-          </Space>
-          <Button type="link" size="small" onClick={onHelp}>
-            查看规则
-          </Button>
-        </div>
-      </Card>
+              {frame.Channels.slice(0, 12).map((c, i) => {
+                const v = values[i],
+                  h = v ? Math.min(34, Math.max(3, (v / 2600) * 34)) : 0;
+                return (
+                  <g key={c.Id}>
+                    <rect
+                      x={2 + i * 12}
+                      y="1"
+                      width="8"
+                      height="34"
+                      rx="4"
+                      fill="currentColor"
+                      opacity=".13"
+                    />
+                    {h > 0 && (
+                      <rect
+                        x={2 + i * 12}
+                        y={35 - h}
+                        width="8"
+                        height={h}
+                        rx="4"
+                        fill="currentColor"
+                      />
+                    )}
+                  </g>
+                );
+              })}
+            </svg>
+          ) : null
+        }
+      />
+      <HubLink
+        title="运行监测"
+        tone="warm"
+        icon={<Activity aria-hidden="true" />}
+        value={other === null ? '—' : Math.round(other)}
+        unit={'°C ' + otherName}
+        testId="nav-sensors"
+        onClick={onMonitor}
+        chart={
+          trend && available ? (
+            <svg aria-hidden="true" viewBox="0 0 1000 100" preserveAspectRatio="none">
+              <path
+                d={trend}
+                stroke="currentColor"
+                vectorEffect="non-scaling-stroke"
+                strokeLinecap="round"
+                fill="none"
+                strokeWidth="1.9"
+              />
+            </svg>
+          ) : null
+        }
+      />
     </>
+  );
+  return (
+    <Hub
+      label="散热概览"
+      actions={cards}
+      art={
+        <FanInstrument
+          target={target}
+          dark={dark}
+          caption={
+            !connected
+              ? '读数暂停'
+              : !main
+                ? '等待设备'
+                : main.Error
+                  ? '控制异常'
+                  : waiting
+                    ? '恢复中'
+                    : excluded
+                      ? '已排除'
+                      : '原设置'
+          }
+        />
+      }
+    >
+      <div className="fan-heading">
+        <Fan aria-hidden="true" />
+        <h1 title={primary}>{primary}</h1>
+        <span
+          className="fan-condition"
+          data-live={available && Boolean(main?.Owned) && !main?.Error}
+        >
+          {status}
+        </span>
+      </div>
+      <div className="cn-value">
+        {mainRpm === null ? '—' : Math.round(mainRpm).toLocaleString('en-US')}
+        <small>RPM</small>
+      </div>
+      <div className="device-title">
+        <Icon aria-hidden="true" />
+        <span title={main?.Device}>{main?.Device || frame.Board || '等待设备信息'}</span>
+        {temperature !== null && <b>{Math.round(temperature)}°C</b>}
+      </div>
+      <fieldset className="mode-switch" aria-label="散热模式">
+        {modes.map(({ value, key, icon: ModeIcon }, i) => (
+          <button
+            type="button"
+            key={key}
+            className={`modekey key${i}`}
+            data-testid={`mode-${key}`}
+            aria-pressed={current === value}
+            disabled={!available || busy || !eligible}
+            onClick={() => {
+              void controller.applyMode(value);
+            }}
+          >
+            <span>
+              <ModeIcon aria-hidden="true" />
+              <b>{coolingModeLabels[value]}</b>
+            </span>
+            <i className="light" />
+          </button>
+        ))}
+        <button
+          type="button"
+          className="modekey key3"
+          data-testid="configure-plan"
+          aria-pressed={current === '自定义'}
+          disabled={busy || !main}
+          onClick={edit}
+        >
+          <span>
+            <SlidersHorizontal aria-hidden="true" />
+            <b>自定义</b>
+          </span>
+          <i className="light" />
+        </button>
+      </fieldset>
+      <div className="quick">
+        <span>
+          <ShieldCheck aria-hidden="true" />
+          {!connected ? '状态未确认' : `已接管 ${active} / ${deviceCount} 组`}
+        </span>
+        {excluded && available && !release ? (
+          <button
+            className="cn-plain"
+            type="button"
+            data-testid="edit-excluded"
+            disabled={busy}
+            onClick={edit}
+          >
+            <SlidersHorizontal aria-hidden="true" />
+            重新设置
+          </button>
+        ) : canResume && main ? (
+          <button
+            className="cn-plain"
+            data-testid="resume-saved"
+            type="button"
+            disabled={busy || !connected}
+            onClick={() => void controller.resumeSaved()}
+          >
+            应用已保存方案
+          </button>
+        ) : release ? (
+          <button
+            className="cn-plain"
+            type="button"
+            data-testid="release-all"
+            disabled={busy || !connected}
+            onClick={() => void controller.release()}
+          >
+            <RotateCcw aria-hidden="true" />
+            {waiting ? '取消恢复' : '恢复原设置'}
+          </button>
+        ) : needsSetup ? (
+          <button
+            className="cn-plain"
+            type="button"
+            disabled={busy || !connected}
+            data-testid="enable-motherboard"
+            onClick={onSetup}
+          >
+            主板访问
+          </button>
+        ) : null}
+      </div>
+      {available && !eligible && !release && !excluded && (
+        <div className="fan-limited">
+          {abnormal.length
+            ? '请检查异常通道'
+            : main
+              ? reason
+              : needsSetup
+                ? '主板通道尚不可用'
+                : '可在设备管理中重新检测'}
+        </div>
+      )}
+    </Hub>
   );
 }
