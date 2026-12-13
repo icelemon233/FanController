@@ -139,7 +139,8 @@ namespace CinnaFanCon
                 Controllable=speedRange.Min>=0 && speedRange.Max<=100 && speedRange.Max>speedRange.Min &&
                     speedRange.Step>=0 && speedRange.Step<=100 && temperature.Step>=0 && temperature.Step<=150 &&
                     temperature.Min>=0 && temperature.Max>temperature.Min && temperature.Max<=150;
-                if(Controllable)curve=new DriverCurve(speedRange,temperature,ReadStates,SetStates,ReadZero,SetZero);
+                if(Controllable)curve=new DriverCurve(speedRange,temperature,ReadStates,
+                    points=>PrepareStates(points,true),ReadZero,SetZero,points=>PrepareStates(points,false));
             }
         }
         public string Id { get { return id; } }
@@ -178,7 +179,15 @@ namespace CinnaFanCon
             finally { AdlxBackend.Release(ref list); }
         }
 
-        private void SetStates(List<CurvePoint> points)
+        internal static void CheckDraft(int result,int errorIndex)
+        {
+            // IsValidFanTuningStates can complete successfully while reporting
+            // an invalid state. Only -1 permits SetFanTuningStates.
+            AdlxBackend.Check(result,"验证显卡曲线");
+            if(errorIndex != -1) throw new InvalidFanState(errorIndex);
+        }
+
+        private void PrepareStates(List<CurvePoint> points,bool submit)
         {
             IntPtr list=IntPtr.Zero;
             try
@@ -199,8 +208,8 @@ namespace CinnaFanCon
                 }
                 int errorIndex;
                 int validation=AdlxBackend.V<AdlxBackend.ValidateStates>(fan,6)(fan,list,out errorIndex);
-                AdlxBackend.Check(validation,"验证显卡曲线（节点 "+errorIndex+"）");
-                AdlxBackend.Check(AdlxBackend.V<AdlxBackend.SetPtr>(fan,7)(fan,list),"写入显卡风扇曲线");
+                CheckDraft(validation,errorIndex);
+                if(submit)AdlxBackend.Check(AdlxBackend.V<AdlxBackend.SetPtr>(fan,7)(fan,list),"写入显卡风扇曲线");
             }
             finally { AdlxBackend.Release(ref list); }
         }

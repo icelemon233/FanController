@@ -218,6 +218,130 @@ namespace CinnaFanCon
             }
         }
 
+        private static void ExerciseLowLoadCurve()
+        {
+            var speeds = new AdlxBackend.IntRange {Min=23,Max=100,Step=1};
+            var temperatures = new AdlxBackend.IntRange {Min=25,Max=100,Step=1};
+            var saved = new List<CurvePoint>{
+                new CurvePoint(30,23),new CurvePoint(50,23),new CurvePoint(62,23),
+                new CurvePoint(70,35),new CurvePoint(80,50)
+            };
+            var current = saved;
+            int writes=0;
+            bool rejectDraft=false, failCommit=false;
+            byte zero=1;
+            var guard = new DriverCurve(speeds,temperatures,()=>current, states=>{
+                writes++;
+                if(rejectDraft)AdlxFanPort.CheckDraft(0,states[1].Temperature==62?1:-1);
+                if(failCommit) throw new InvalidOperationException("commit failed");
+                current=states;
+            },()=>zero,b=>zero=b);
+            var plain = new DriverCurve(speeds,temperatures,()=>saved,p=>{},()=>null,b=>{});
+            var prior = new FanProfile {Minimum=23,Points=saved};
+            for(int request=23;request<=100;request++)
+            {
+                guard.Write(request);
+                Check(current[0].Duty==request && current[1].Duty==request &&
+                    current[1].Temperature==(request<35 ? 62 : 50),"flat point follows board headroom, never a high floor");
+                Check(current[2].Temperature==70 && current[2].Duty==Math.Max(35,request) &&
+                    current[3].Temperature==83 && current[3].Duty==Math.Max(55,request) &&
+                    current[4].Temperature==95 && current[4].Duty==100,"independent hot end preserved exactly");
+                var legacy = new FanProfile {Minimum=23,Points=plain.Guarded(request,5)};
+                var adjusted = new FanProfile {Minimum=23,Points=current};
+                for(int q=100; q<=420; q++)
+                {
+                    double t=q/4.0, before=legacy.Evaluate(t), now=adjusted.Evaluate(t);
+                    Check(now>=request && now<=before+0.000001,"requested floor and bounded low-load change");
+                    if(t<=70) Check(now>=prior.Evaluate(t)-0.000001,"low plateau respects the original response");
+                    if(t<=50 || t>=70 || request>=35)
+                        Check(now==before,"no change outside the intended range");
+                }
+                if(request==25)
+                    Check(adjusted.Evaluate(62)==25 && adjusted.Evaluate(63)==26.25 && legacy.Evaluate(63)==31.5,
+                        "early GPU acceleration at 63 C corrected");
+            }
+            guard.Restore();
+            Check(current==saved && zero==1 && saved[1].Temperature==50,"calibration and idle stop survive release");
+
+            // Reject an earlier rise, non-monotonic settings, unknown ramps
+            // and a curve that would ask for more cooling before 70 C.
+            foreach(var mutation in new Action<List<CurvePoint>>[]{
+                c=>c[2].Duty=30, c=>c[3].Duty=45, c=>c[3].Temperature=67,
+                c=>c[4].Temperature=69, c=>c[2].Temperature=49, c=>c[4].Duty=24,
+                c=>c[3].Duty=Double.NaN, c=>c[1].Duty=21, c=>c[4].Temperature=120,
+                c=>{c[3].Duty=23;c[4].Duty=23;}
+            })
+            {
+                var other=saved.Select(p=>new CurvePoint(p.Temperature,p.Duty)).ToList();
+                mutation(other); current=other;
+                guard.Write(25);
+                Check(current[1].Temperature==50,"unsupported board profile retains previous response");
+                if(other.All(p=>Numbers.Finite(p.Duty)))guard.Restore();
+                else
+                {
+                    // Keep the simulated unrepresentable duty out of readback.
+                    other[3].Duty=35;
+                    guard.Restore();
+                }
+            }
+            current=saved;
+            var coarse=temperatures;
+            coarse.Step=5;
+            var irregular=new DriverCurve(speeds,coarse,()=>current,p=>current=p,()=>null,b=>{});
+            irregular.Write(25);
+            Check(current[1].Temperature==50,"coarse driver steps do not move protected nodes");
+            irregular.Restore();
+            current=saved;
+            int changes=0;
+            var cannotRestore=new DriverCurve(speeds,temperatures,()=>saved,p=>changes++,()=>1,b=>changes++,
+                p=>AdlxFanPort.CheckDraft(0,1));
+            bool rejectedOriginal=false;
+            try{cannotRestore.Write(25);}catch(InvalidFanState){rejectedOriginal=true;}
+            cannotRestore.Restore();
+            Check(rejectedOriginal && changes==0,"an unverified starting curve never changes fan mode or idle-stop");
+            bool invalid=false;
+            try{AdlxFanPort.CheckDraft(0,0);}catch(InvalidFanState){invalid=true;}
+            Check(invalid,"validating successfully does not mean the draft is valid");
+            AdlxFanPort.CheckDraft(0,-1);
+
+            rejectDraft=true;
+            writes=0;
+            guard.Write(25);
+            Check(writes==2 && current[1].Temperature==50,"rejected optional knee uses validated legacy layout");
+            guard.Write(26);
+            Check(writes==3 && current[1].Temperature==50,"rejection remembered for this session");
+            guard.Restore();
+            rejectDraft=false;
+            failCommit=true;
+            writes=0;
+            bool failed=false;
+            try{guard.Write(25);}catch(InvalidOperationException){failed=true;}
+            Check(failed && writes==1,"actual write errors never trigger a second commit");
+            failCommit=false;
+            guard.Restore();
+            Check(current==saved && zero==1,"failed write can be restored");
+
+            var port=new Port {Driver=guard};
+            var session=new ControlSession(port);
+            var demo=DemoData.Create();
+            var plan=CoolingPlanner.Create(demo,"静音",new List<FanProfile>(),demo.Time);
+            var gpu=plan.Profiles.First(p=>p.Role=="GPU");
+            session.Apply(gpu);
+            var hot=demo.Sensors.First(s=>TemperatureSources.IsHotspot(s.Name));
+            var core=demo.Sensors.First(s=>s.Group=="GPU" && s.Kind=="Temperature" && !TemperatureSources.IsHotspot(s.Name));
+            core.Value=51;hot.Value=63;
+            session.Tick(demo.Sensors,demo.Time);
+            Check(session.LastTarget==25 && current[1].Temperature==62,"quiet at low load");
+            hot.Value=105;
+            session.Tick(demo.Sensors,demo.Time.AddSeconds(1));
+            Check(session.LastTarget==100 && current.All(p=>p.Duty==100),"hotspot alarm overrides quiet immediately");
+            session.Release();
+            session.Apply(gpu);
+            session.Tick(demo.Sensors,demo.Time.AddSeconds(10));
+            Check(session.LastTarget==100 && current.All(p=>p.Duty==100),"stale sensors still demand full output");
+            session.Release();
+        }
+
         private static void ExerciseDriver()
         {
             var speeds = new AdlxBackend.IntRange {Min=23,Max=100,Step=1};
@@ -314,7 +438,8 @@ namespace CinnaFanCon
                 ExerciseEngine(file);
                 ExerciseDiscovery();
                 ExerciseDriver();
-                return "Session restarts, rescan, delayed sensors and GPU enumeration, wrong device, cancellation and deadline, release retry, custom preservation, corrupt file protection, GPU alarm isolation, 90 driver curves, changing target during a driver reset, drift and competing owners.\r\n";
+                ExerciseLowLoadCurve();
+                return "Session restarts, rescan, delayed sensors and GPU enumeration, wrong device, cancellation and deadline, release retry, custom preservation, corrupt file protection, GPU alarm isolation, 90 driver layouts, 78 low-load through full-speed requests, invalid ADLX indices, changing target during a driver reset, drift and competing owners.\r\n";
             }
             finally
             {

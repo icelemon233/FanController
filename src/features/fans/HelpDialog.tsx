@@ -63,7 +63,8 @@ export default function HelpDialog({
                 </Typography.Paragraph>
                 <Typography.Paragraph>
                   <strong>显卡风扇</strong>
-                  　首页百分比是显卡输出下限。安静、自动和冷却优先按核心温度调节下限，驱动还会根据显卡自身的温度曲线提速。如需低负载停转，请恢复显卡原设置。选择“排除”可让后续预设跳过这组风扇。
+                  　首页百分比是显卡输出下限。安静模式优先按核心温度调节，52°C
+                  以内沿用最低输出。实际转速还受驱动温度曲线影响。如需低负载停转，请恢复显卡原设置。选择“排除”可让后续预设跳过这组风扇。
                 </Typography.Paragraph>
                 <Typography.Paragraph>
                   <strong>后台运行</strong>

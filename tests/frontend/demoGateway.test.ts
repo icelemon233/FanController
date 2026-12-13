@@ -3,7 +3,11 @@ import test from 'node:test';
 import { createDemoSnapshot } from '../../src/features/fans/api/demoData.ts';
 import { createDemoGateway } from '../../src/features/fans/api/demoGateway.ts';
 import type { FanCommand } from '../../src/features/fans/api/gateway.ts';
-import { createPlanDraft, planProfiles } from '../../src/features/fans/coolingPlan.ts';
+import {
+  createPlanDraft,
+  planProfiles,
+  quietProfile,
+} from '../../src/features/fans/coolingPlan.ts';
 import { preset, type Snapshot } from '../../src/features/fans/model.ts';
 import { FakeScheduler } from './helpers.ts';
 
@@ -84,5 +88,29 @@ test('explicit demo applies reviewed curves and validates the whole batch before
   assert.deepEqual(frame.Snapshot.Channels[0]?.ActiveProfile?.Points, first.Points);
   assert.equal(frame.Snapshot.Channels[0]?.ActiveProfile?.RiseSeconds, 3);
   assert.equal(frame.Snapshot.Channels[3]?.Owned, false);
+  gateway.dispose();
+});
+
+test('one-click quiet and the editor load the same GPU curve and response times', async () => {
+  const scheduler = new FakeScheduler();
+  const gateway = createDemoGateway(scheduler);
+  const samples: Snapshot[] = [];
+  gateway.subscribe((event) => {
+    if (event.Type === 'snapshot') samples.push(event);
+  });
+  for (const command of [{ Action: 'ready' }, { Action: 'smart', Mode: '静音' }] as const) {
+    const ack = gateway.request(command);
+    scheduler.advance(180);
+    await ack;
+  }
+  const snapshot = samples.at(-1);
+  const gpu = snapshot?.Snapshot.Channels.find((c) => c.Group === 'GPU');
+  assert.ok(snapshot && gpu?.ActiveProfile);
+  const draft = quietProfile(gpu, snapshot);
+  assert.deepEqual(gpu.ActiveProfile.Points, draft.Points);
+  assert.equal(gpu.ActiveProfile.RiseSeconds, draft.RiseSeconds);
+  assert.equal(gpu.ActiveProfile.FallSeconds, draft.FallSeconds);
+  assert.equal(gpu.Target, 28);
+  assert.equal(snapshot.Profiles.length, 0);
   gateway.dispose();
 });

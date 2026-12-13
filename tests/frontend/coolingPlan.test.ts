@@ -7,9 +7,11 @@ import {
   planError,
   planProfiles,
   quietProfile,
+  presetResponse,
 } from '../../src/features/fans/coolingPlan.ts';
 import {
   profileFor,
+  evaluateProfile,
   readSourceTemperature,
   validateProfile,
 } from '../../src/features/fans/model.ts';
@@ -189,4 +191,67 @@ test('reviewed curve values include the effective minimum and make no RPM estima
   profile.Minimum = 45;
   assert.match(curveLabel(profile), /30°C → 45%/);
   assert.doesNotMatch(curveLabel(profile), /RPM/);
+});
+
+test('quiet GPU curve keeps a low-load plateau without lowering high temperature output or calibration', () => {
+  const snapshot = createDemoSnapshot();
+  const gpu = snapshot.Snapshot.Channels[3];
+  assert.ok(gpu);
+  const quiet = quietProfile(gpu, snapshot);
+  assert.equal(quiet.Minimum, 25);
+  assert.deepEqual(
+    quiet.Points.map((p) => [p.Temperature, p.Duty]),
+    [
+      [30, 25],
+      [52, 25],
+      [60, 36],
+      [72, 53],
+      [85, 100],
+    ],
+  );
+  assert.equal(evaluateProfile(quiet, 51), 25);
+  assert.equal(evaluateProfile(quiet, 54), 27.75);
+  const before = {
+    ...quiet,
+    Points: quiet.Points.map((p, i) => (i === 1 ? { Temperature: 50, Duty: 27 } : p)),
+  };
+  for (let deg = 60; deg <= 110; deg += 0.25)
+    assert.equal(evaluateProfile(quiet, deg), evaluateProfile(before, deg));
+  assert.deepEqual([quiet.RiseSeconds, quiet.FallSeconds], [2, 15]);
+  for (const Minimum of [23, 31, 44]) {
+    const saved = { ...quiet, Minimum, Manual: 66 };
+    snapshot.Profiles = [saved];
+    const draft = quietProfile(gpu, snapshot);
+    assert.equal(draft.Minimum, Minimum);
+    assert.equal(draft.Manual, 66);
+    assert.equal(evaluateProfile(draft, 50), Math.max(Minimum, 25));
+    const second = draft.Points[1];
+    assert.ok(second);
+    second.Duty = 99;
+    assert.equal(presetResponse('GPU', '静音').Points[1]?.Duty, 25);
+    assert.equal(saved.Points[1]?.Duty, 25);
+  }
+});
+
+test('automatic and cooling modes retain their original GPU anchors', () => {
+  assert.deepEqual(
+    presetResponse('GPU', '均衡').Points.map((p) => [p.Temperature, p.Duty]),
+    [
+      [30, 30],
+      [50, 35],
+      [60, 46],
+      [72, 65],
+      [85, 100],
+    ],
+  );
+  assert.deepEqual(
+    presetResponse('GPU', '强冷').Points.map((p) => [p.Temperature, p.Duty]),
+    [
+      [30, 40],
+      [50, 48],
+      [60, 60],
+      [72, 80],
+      [85, 100],
+    ],
+  );
 });

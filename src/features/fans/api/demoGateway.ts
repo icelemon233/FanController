@@ -1,5 +1,5 @@
 import { type Scheduler, systemScheduler } from '../../../platform/scheduler.ts';
-import { planError } from '../coolingPlan.ts';
+import { planError, presetResponse } from '../coolingPlan.ts';
 import {
   evaluateProfile,
   type FanProfile,
@@ -73,32 +73,7 @@ export function createDemoGateway(scheduler: Scheduler = systemScheduler): FanGa
           const recommendation = demo.Recommendations.find((item) => item.Id === channel.Id);
           if (!recommendation?.Eligible) continue;
           const saved = demo.Profiles.find((item) => item.Id === channel.Id);
-          const gpu = recommendation.Role === 'GPU';
-          const cpu = recommendation.Role === 'CPU';
-          const quiet = command.Mode === '静音';
-          const cool = command.Mode === '强冷';
-          const degrees = gpu
-            ? [30, 50, 60, 72, 85]
-            : cpu
-              ? [30, 50, 65, 75, 85]
-              : [30, 55, 65, 75, 85];
-          const duties = gpu
-            ? quiet
-              ? [25, 27, 36, 53, 100]
-              : cool
-                ? [40, 48, 60, 80, 100]
-                : [30, 35, 46, 65, 100]
-            : cpu
-              ? quiet
-                ? [40, 40, 55, 75, 100]
-                : cool
-                  ? [50, 60, 75, 90, 100]
-                  : [40, 47, 62, 82, 100]
-              : quiet
-                ? [30, 30, 45, 65, 100]
-                : cool
-                  ? [45, 55, 70, 90, 100]
-                  : [30, 40, 55, 75, 100];
+          const preset = presetResponse(recommendation.Role, command.Mode);
           apply(
             {
               Id: channel.Id,
@@ -106,12 +81,10 @@ export function createDemoGateway(scheduler: Scheduler = systemScheduler): FanGa
               Mode: 2,
               Source: recommendation.Source,
               RpmId: saved?.RpmId ?? channel.DefaultRpmId,
-              Minimum: Math.max(duties[0] ?? 30, saved?.Minimum ?? (gpu ? 25 : 30)),
+              ...preset,
+              Minimum: Math.max(preset.Minimum, saved?.Minimum ?? 0),
               Manual: saved?.Manual ?? 50,
               Role: recommendation.Role,
-              RiseSeconds: cool ? 1 : quiet ? (gpu ? 2 : cpu ? 3 : 5) : gpu ? 1 : 2,
-              FallSeconds: cool ? 8 : quiet ? (gpu ? 15 : cpu ? 20 : 30) : 12,
-              Points: degrees.map((Temperature, i) => ({ Temperature, Duty: duties[i] ?? 100 })),
             },
             false,
           );

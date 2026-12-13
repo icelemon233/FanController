@@ -92,9 +92,11 @@ namespace CinnaFanCon
         {
             bool quiet=mode=="静音", cool=mode=="强冷";
             bool gpu=role=="GPU", cpu=role=="CPU";
-            var temperatures=gpu?new[]{30,50,60,72,85}:cpu?new[]{30,50,65,75,85}:new[]{30,55,65,75,85};
+            // Keep a flat low-load request around 50 C. From 60 C on,
+            // all preset temperatures, duties and ramp timings are unchanged.
+            var temperatures=gpu?new[]{30,quiet?52:50,60,72,85}:cpu?new[]{30,50,65,75,85}:new[]{30,55,65,75,85};
             int[] duties;
-            if(gpu) duties=quiet?new[]{25,27,36,53,100}:cool?new[]{40,48,60,80,100}:new[]{30,35,46,65,100};
+            if(gpu) duties=quiet?new[]{25,25,36,53,100}:cool?new[]{40,48,60,80,100}:new[]{30,35,46,65,100};
             else if(cpu) duties=quiet?new[]{40,40,55,75,100}:cool?new[]{50,60,75,90,100}:new[]{40,47,62,82,100};
             else duties=quiet?new[]{30,30,45,65,100}:cool?new[]{45,55,70,90,100}:new[]{30,40,55,75,100};
             profile.Mode=FanMode.Curve;

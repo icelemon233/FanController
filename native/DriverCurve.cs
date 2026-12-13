@@ -4,13 +4,20 @@ using System.Linq;
 
 namespace CinnaFanCon
 {
+    // ADLX validates a temporary state list before it can be submitted. Only
+    // this failure is safe to retry with the original guard geometry.
+    internal sealed class InvalidFanState : InvalidOperationException
+    {
+        public InvalidFanState(int index) : base("显卡拒绝风扇曲线节点 " + index + "。") {}
+    }
+
     // The software command is a floor. Leave a rising segment in the driver's own
     // curve so a paused, suspended or crashed process cannot pin the GPU at idle.
     internal sealed class DriverCurve
     {
         private readonly AdlxBackend.IntRange speed, temperature;
         private readonly Func<List<CurvePoint>> read;
-        private readonly Action<List<CurvePoint>> write;
+        private readonly Action<List<CurvePoint>> write, verifyOriginal;
         private readonly Func<byte?> readZero;
         private readonly Action<byte> setZero;
         private List<CurvePoint> original, expected;
@@ -18,10 +25,11 @@ namespace CinnaFanCon
         private DateTime nextCheck;
         private readonly Queue<DateTime> corrections = new Queue<DateTime>();
         private bool restorePending;
+        private int plateauEnd;
 
         internal DriverCurve(AdlxBackend.IntRange speeds, AdlxBackend.IntRange temperatures,
             Func<List<CurvePoint>> getStates, Action<List<CurvePoint>> setStates,
-            Func<byte?> getZero, Action<byte> changeZero)
+            Func<byte?> getZero, Action<byte> changeZero, Action<List<CurvePoint>> validateOriginal = null)
         {
             speed = speeds;
             temperature = temperatures;
@@ -29,12 +37,62 @@ namespace CinnaFanCon
             write = setStates;
             readZero = getZero;
             setZero = changeZero;
+            verifyOriginal = validateOriginal;
         }
 
         private int Duty(double value)
         {
             int step = Math.Max(1,speed.Step);
             return (int)Numbers.Clamp(speed.Min + Math.Ceiling((value-speed.Min)/step)*step, speed.Min, speed.Max);
+        }
+
+        // Some boards already hold their minimum through the low sixties.
+        // Joining (50, floor) directly to (70, 35) starts accelerating long
+        // before the software or the board asks for it. Choose a fixed knee
+        // once per ownership period, never from noisy live telemetry.
+        private int LowTemperatureKnee(IList<CurvePoint> saved)
+        {
+            const int anchor = 70, guard = 35;
+            if(saved.Count < 5 || speed.Step != 1 || temperature.Step != 1 ||
+                temperature.Min > 30 || temperature.Max < 95 || speed.Min >= guard || speed.Max < 55)
+                return 0;
+
+            // Cap the rise into 70 C at 1.5 percentage points per degree.
+            // Never extend beyond the board's observed minimum plateau.
+            int latest = Math.Min(62, anchor - (int)Math.Ceiling((guard-speed.Min)/1.5));
+            if(latest <= 50) return 0;
+            int flatEnd = 0;
+            CurvePoint previous = null;
+            foreach(var p in saved)
+            {
+                if(p == null || !Numbers.Finite(p.Temperature) || !Numbers.Finite(p.Duty) ||
+                    p.Temperature < temperature.Min || p.Temperature > temperature.Max ||
+                    p.Duty < speed.Min || p.Duty > speed.Max ||
+                    (previous != null && (p.Temperature <= previous.Temperature || p.Duty < previous.Duty)))
+                    return 0;
+                if(p.Duty == speed.Min) flatEnd = (int)p.Temperature;
+                previous = p;
+            }
+            int knee = Math.Min(flatEnd,latest);
+            if(knee <= 50 || saved[0].Temperature > 50 || previous.Temperature < anchor ||
+                previous.Duty < guard) return 0;
+
+            // Both curves are linear between knots. Check every saved knot
+            // through 70 C and the interpolated endpoint, even if the board's
+            // next knot is above 70. Reject any reduction below that baseline.
+            previous = saved[0];
+            for(int i=1; i<saved.Count; i++)
+            {
+                CurvePoint next = saved[i];
+                double t = Math.Min(anchor,next.Temperature);
+                double board = previous.Duty + (next.Duty-previous.Duty) *
+                    (t-previous.Temperature)/(next.Temperature-previous.Temperature);
+                double lowerBound = speed.Min + (guard-speed.Min)*Math.Max(0.0,t-knee)/(anchor-knee);
+                if(board > lowerBound) return 0;
+                if(t == anchor) break;
+                previous = next;
+            }
+            return knee;
         }
 
         internal List<CurvePoint> Guarded(double floor, int count)
@@ -60,6 +118,16 @@ namespace CinnaFanCon
                 points.Add(new CurvePoint(t, Duty(Math.Max(floor,protection))));
                 previous = slot;
             }
+            // Move only a level knot immediately before the 70 C anchor.
+            // No change to the guard at or above 70, other layouts, or high requests.
+            if(plateauEnd > 0)
+            {
+                int pivot = points.FindIndex(p=>p.Temperature==70 && p.Duty==35);
+                if(pivot >= 2 && points[pivot-1].Temperature >= 50 &&
+                    points[pivot-1].Temperature < plateauEnd && points[pivot-1].Duty < 35 &&
+                    points[pivot-1].Duty == points[pivot-2].Duty)
+                    points[pivot-1].Temperature = plateauEnd;
+            }
             return points;
         }
 
@@ -77,6 +145,10 @@ namespace CinnaFanCon
                 var saved = read();
                 var zero = readZero();
                 Guarded(floor, saved.Count);
+                // Check that the starting state is acceptable to the driver before
+                // disabling idle-stop or making the first tuning write.
+                if(verifyOriginal != null)verifyOriginal(saved);
+                plateauEnd = LowTemperatureKnee(saved);
                 original = saved;
                 originalZero = zero;
             }
@@ -87,7 +159,16 @@ namespace CinnaFanCon
             // The driver may have re-enabled idle-stop between samples. This must also
             // work on a temperature alarm when we intentionally skip the periodic check.
             if(originalZero.HasValue && readZero() != 0) setZero(0);
-            write(next);
+            try { write(next); }
+            catch(InvalidFanState)
+            {
+                if(plateauEnd == 0) throw;
+                plateauEnd = 0;
+                var fallback = Guarded(floor, original.Count);
+                if(Equal(next,fallback)) throw;
+                write(fallback);
+                next = fallback;
+            }
             if(!Equal(read(),next) || (originalZero.HasValue && readZero() != 0))
                 throw new InvalidOperationException("显卡未确认新的风扇曲线。");
             expected = next;
@@ -115,6 +196,7 @@ namespace CinnaFanCon
         {
             original = expected = null;
             originalZero = null;
+            plateauEnd = 0;
             restorePending = false;
             nextCheck = DateTime.MinValue;
             corrections.Clear();

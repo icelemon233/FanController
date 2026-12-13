@@ -1,5 +1,6 @@
 import {
   type Channel,
+  type CoolingMode,
   type FanProfile,
   type FanRole,
   profileFor,
@@ -36,6 +37,37 @@ export function roleFor(
   return snapshot.Recommendations.find((item) => item.Id === channel.Id)?.Role ?? 'Unknown';
 }
 
+// Keep the editable starting curve and browser demo on the same preset.
+// CoolingPlanner.SetPreset is authoritative when the Windows worker is running.
+const presets = {
+  GPU: {
+    静音: [[30, 52, 60, 72, 85], [25, 25, 36, 53, 100], 2, 15],
+    均衡: [[30, 50, 60, 72, 85], [30, 35, 46, 65, 100], 1, 12],
+    强冷: [[30, 50, 60, 72, 85], [40, 48, 60, 80, 100], 1, 8],
+  },
+  CPU: {
+    静音: [[30, 50, 65, 75, 85], [40, 40, 55, 75, 100], 3, 20],
+    均衡: [[30, 50, 65, 75, 85], [40, 47, 62, 82, 100], 2, 12],
+    强冷: [[30, 50, 65, 75, 85], [50, 60, 75, 90, 100], 1, 8],
+  },
+  Case: {
+    静音: [[30, 55, 65, 75, 85], [30, 30, 45, 65, 100], 5, 30],
+    均衡: [[30, 55, 65, 75, 85], [30, 40, 55, 75, 100], 2, 12],
+    强冷: [[30, 55, 65, 75, 85], [45, 55, 70, 90, 100], 1, 8],
+  },
+} as const;
+
+export function presetResponse(role: FanRole, mode: CoolingMode) {
+  const [degrees, duties, RiseSeconds, FallSeconds] =
+    presets[role === 'GPU' || role === 'CPU' ? role : 'Case'][mode];
+  return {
+    Minimum: duties[0],
+    RiseSeconds,
+    FallSeconds,
+    Points: degrees.map((Temperature, index) => ({ Temperature, Duty: duties[index] ?? 100 })),
+  };
+}
+
 // These are editable starting curves, not manufacturer-certified settings or RPM targets.
 export function quietProfile(
   channel: Channel,
@@ -43,20 +75,13 @@ export function quietProfile(
   role = roleFor(channel, snapshot),
 ): FanProfile {
   const profile = profileFor(channel, snapshot);
-  const temperatures =
-    role === 'GPU'
-      ? [30, 50, 60, 70, 80]
-      : role === 'CPU'
-        ? [30, 50, 65, 75, 85]
-        : [30, 55, 65, 75, 85];
-  const duties =
-    role === 'GPU'
-      ? [35, 35, 45, 65, 100]
-      : role === 'CPU'
-        ? [40, 40, 55, 75, 100]
-        : [30, 30, 45, 65, 100];
+  const quiet = presetResponse(role, '静音');
   return {
     ...profile,
+    // Loading a curve must not change an independently calibrated floor.
+    Points: quiet.Points,
+    RiseSeconds: quiet.RiseSeconds,
+    FallSeconds: quiet.FallSeconds,
     Role: role,
     Mode: 2,
     Excluded: false,
@@ -66,9 +91,6 @@ export function quietProfile(
         : role === 'Case' && readTemperature(snapshot.Snapshot, 'GPU') !== null
           ? 'group/mix'
           : 'group/cpu',
-    RiseSeconds: role === 'CPU' ? 3 : role === 'GPU' ? 2 : 5,
-    FallSeconds: role === 'CPU' ? 20 : role === 'GPU' ? 15 : 30,
-    Points: temperatures.map((Temperature, index) => ({ Temperature, Duty: duties[index] ?? 100 })),
   };
 }
 

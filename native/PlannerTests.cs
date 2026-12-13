@@ -36,6 +36,24 @@ namespace CinnaFanCon
                 Assert(choices.Profiles.All(p=>p.Id!=saved[1].Id) && choices.Profiles[0].Minimum>=48,"excluded and calibrated fans respected");
             }
             Assert(saved[0].Points[1].Duty==47,"presets cannot overwrite a custom curve");
+            var board=DemoData.Create();
+            var quiet=CoolingPlanner.Create(board,"静音",new List<FanProfile>(),board.Time).Profiles.Single(p=>p.Role=="GPU");
+            Assert(quiet.Points.Select(p=>p.Temperature).SequenceEqual(new double[]{30,52,60,72,85}) &&
+                quiet.Points.Select(p=>p.Duty).SequenceEqual(new double[]{25,25,36,53,100}),"quiet preset surface matches editor");
+            Assert(quiet.Evaluate(51)==25 && quiet.Evaluate(54)==27.75 && quiet.RiseSeconds==2 && quiet.FallSeconds==15,
+                "quiet plateau and smoothing");
+            var previous=quiet.Clone();
+            previous.Points[1]=new CurvePoint(50,27);
+            for(int n=80;n<=440;n++)
+            {
+                double t=n/4.0;
+                Assert(quiet.Evaluate(t)<=previous.Evaluate(t)+0.00001,"quiet output never raised");
+                if(t>=60)Assert(quiet.Evaluate(t)==previous.Evaluate(t),"GPU high-temperature preset response unchanged");
+            }
+            var tuned=quiet.Clone();tuned.Minimum=42;tuned.Mode=FanMode.Manual;tuned.Manual=64;
+            var preserved=CoolingPlanner.Create(board,"静音",new[]{tuned},board.Time).Profiles.Single(p=>p.Role=="GPU");
+            Assert(preserved.Evaluate(51)==42 && tuned.Mode==FanMode.Manual && tuned.Manual==64 && tuned.Minimum==42,
+                "calibrated minimum and saved custom GPU mode survive quiet selection");
             var original=saved[0];Assert(original.Clone().Minimum==48,"profile clone retains calibrated floor");
             var json=Wire.Encode(new WireMessage {Type="command",Id="test",Action="apply",Profile=saved[1]});
             Assert(Wire.Decode(json).Profile.Excluded==true,"profile exclusion survives bridge serialization");

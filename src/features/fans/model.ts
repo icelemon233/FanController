@@ -238,7 +238,7 @@ export function profileFor(
       snapshot.Recommendations.find((r) => r.Id === channel.Id)?.Source ??
       (channel.Group === 'GPU' ? 'group/gpu' : 'group/cpu'),
     RpmId: channel.DefaultRpmId,
-    Minimum: 30,
+    Minimum: channel.Group === 'GPU' ? 25 : 30,
     Manual: 50,
     Points: preset('均衡'),
   };
