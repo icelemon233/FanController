@@ -3,6 +3,7 @@ import {
   type Snapshot,
   dateValue,
   readGpuHotspot,
+  readGpuCore,
   readTemperature,
   rpmFor,
 } from './model.ts';
@@ -36,7 +37,7 @@ export function sampleFrame(snapshot: Snapshot): Sample {
   return {
     at: dateValue(frame.Time),
     cpu: readTemperature(frame, 'CPU'),
-    gpu: readTemperature(frame, 'GPU'),
+    gpu: readGpuCore(frame),
     hotspot: readGpuHotspot(frame),
     channels: new Map(
       frame.Channels.map((ch) => [

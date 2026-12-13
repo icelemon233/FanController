@@ -127,6 +127,17 @@ export function readGpuHotspot(frame: Frame | undefined): number | null {
   return values.length ? Math.max(...values) : null;
 }
 
+// Group control may fall back to the only usable temperature. A chart
+// labelled "core" must never silently present the hotspot as a core sample.
+export function readGpuCore(frame: Frame): number | null {
+  const values = temperatureSensors(frame, 'GPU').flatMap((sensor) =>
+    !/hot ?spot|热点|junction|memory|vram/i.test(sensor.Name) && sensor.Value !== null
+      ? [sensor.Value]
+      : [],
+  );
+  return values.length ? Math.max(...values) : null;
+}
+
 export function readTemperature(frame: Frame | undefined, group: 'CPU' | 'GPU'): number | null {
   if (!frame) return null;
   const available = temperatureSensors(frame, group);

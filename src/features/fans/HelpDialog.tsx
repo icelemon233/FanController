@@ -32,6 +32,10 @@ export default function HelpDialog({
                   　在概览选择安静、自动或冷却后立即生效。只调节温度可用、用途明确且未排除的风扇，水泵保留原设置。
                 </Typography.Paragraph>
                 <Typography.Paragraph>
+                  <strong>首页轮盘</strong>　拖动轮盘预览手动输出，点“应用”才会调节首页这组风扇。按
+                  Esc 取消。可在设置中关闭轮盘音效。
+                </Typography.Paragraph>
+                <Typography.Paragraph>
                   <strong>自定义</strong>
                   　点击风扇旁的“调节”可单独设置。需要一起调节多组时，打开“自定义方案”，勾选风扇并预览后再应用。未勾选的风扇将恢复原设置并被排除。
                 </Typography.Paragraph>
@@ -59,7 +63,7 @@ export default function HelpDialog({
                 </Typography.Paragraph>
                 <Typography.Paragraph>
                   <strong>显卡风扇</strong>
-                  　驱动仍可在高温时自行提速。如需低负载停转，请恢复显卡原设置。选择“排除”可让后续预设跳过这组风扇。
+                  　首页百分比是显卡输出下限。安静、自动和冷却优先按核心温度调节下限，驱动还会根据显卡自身的温度曲线提速。如需低负载停转，请恢复显卡原设置。选择“排除”可让后续预设跳过这组风扇。
                 </Typography.Paragraph>
                 <Typography.Paragraph>
                   <strong>后台运行</strong>

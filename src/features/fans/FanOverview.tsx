@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { Hub, HubLink } from '../../cinna/Hub.tsx';
 import { useFanControl } from './FanControlProvider.tsx';
+import { outputRange } from './editorDraft.ts';
 import { FanInstrument } from './Instruments.tsx';
 import {
   channelAvailability,
@@ -22,7 +23,9 @@ import {
   readSourceTemperature,
   readTemperature,
   readGpuHotspot,
+  readGpuCore,
   rpmFor,
+  profileFor,
   summarizeFans,
 } from './model.ts';
 import { plotLines, primaryChannel } from './timeline.ts';
@@ -34,12 +37,20 @@ const modes = [
 ] as const;
 type Props = {
   dark: boolean;
+  visible: boolean;
   onConfigure: (id?: string) => void;
   onDevices: () => void;
   onMonitor: () => void;
   onSetup: () => void;
 };
-export default function FanOverview({ dark, onConfigure, onDevices, onMonitor, onSetup }: Props) {
+export default function FanOverview({
+  dark,
+  visible,
+  onConfigure,
+  onDevices,
+  onMonitor,
+  onSetup,
+}: Props) {
   const { state, controller } = useFanControl();
   const snapshot = state.snapshot;
   if (!snapshot) return null;
@@ -58,24 +69,24 @@ export default function FanOverview({ dark, onConfigure, onDevices, onMonitor, o
     !release && (frame.HasLastPlan || snapshot.Profiles.some((p) => p.Mode !== 0 && !p.Excluded));
   const mainRpm = main && available ? rpmFor(main, snapshot) : null;
   const target = available && main?.Owned && !main.Error ? main.Target : null;
-  const ownSensor =
-    main && isGpu ? frame.Sensors.find((s) => s.Id === main.Id + '/temperature') : undefined;
-  const temperature = available
-    ? ownSensor
-      ? readSourceTemperature(frame, ownSensor.Id)
-      : readTemperature(frame, isGpu ? 'GPU' : 'CPU')
-    : null;
+  const cardId = isGpu && main.Id.startsWith('adlx/') ? main.Id : null;
+  const temperature = !available
+    ? null
+    : cardId
+      ? readSourceTemperature(frame, cardId + '/temperature')
+      : isGpu
+        ? readGpuCore(frame)
+        : readTemperature(frame, 'CPU');
+  const hotspot = cardId
+    ? readSourceTemperature(frame, cardId + '/hotspot')
+    : readGpuHotspot(frame);
   const other = available
     ? isGpu
-      ? (readTemperature(frame, 'CPU') ?? readGpuHotspot(frame))
-      : (readTemperature(frame, 'GPU') ?? readTemperature(frame, 'CPU'))
+      ? (readTemperature(frame, 'CPU') ?? hotspot)
+      : (readGpuCore(frame) ?? readTemperature(frame, 'CPU'))
     : null;
   const showHotspot = isGpu && readTemperature(frame, 'CPU') === null;
-  const otherName = showHotspot
-    ? '热点'
-    : !isGpu && readTemperature(frame, 'GPU') !== null
-      ? 'GPU'
-      : 'CPU';
+  const otherName = showHotspot ? '热点' : !isGpu && readGpuCore(frame) !== null ? 'GPU' : 'CPU';
   const rows = state.timeline,
     at = rows.at(-1)?.at ?? 0;
   const group = otherName === 'CPU' ? 'cpu' : otherName === 'GPU' ? 'gpu' : 'hotspot';
@@ -87,6 +98,30 @@ export default function FanOverview({ dark, onConfigure, onDevices, onMonitor, o
     110,
   );
   const profile = main?.Owned ? main.ActiveProfile : null;
+  // Preserve the user's own curve while changing just the manual setting.
+  const custom = main ? profileFor(main, snapshot, 'saved') : undefined;
+  const bounds = custom ? outputRange(custom, main) : { floor: 20, ceiling: 100, fixed: 50 };
+  const blocked =
+    !main ||
+    !custom ||
+    !available ||
+    !!reason ||
+    !!main.Error ||
+    !!custom.Excluded ||
+    /保护|满速温度/.test(main.Status) ||
+    Math.ceil(bounds.floor) >= Math.floor(bounds.ceiling);
+  const applyManual = (value: number) => {
+    if (
+      blocked ||
+      busy ||
+      !custom ||
+      !Number.isFinite(value) ||
+      value < bounds.floor ||
+      value > bounds.ceiling
+    )
+      return Promise.resolve(false);
+    return controller.applyProfile({ ...custom, Mode: 1, Manual: value });
+  };
   const points = profile?.Mode === 2 ? profile.Points : [];
   const dots = points.map((pt) => ({
     x: Math.min(111, Math.max(1, (111 * (pt.Temperature - 20)) / 90)),
@@ -117,7 +152,7 @@ export default function FanOverview({ dark, onConfigure, onDevices, onMonitor, o
         title="风扇调节"
         icon={<ChartSpline aria-hidden="true" />}
         value={target === null ? '—' : Math.round(target)}
-        unit={target === null ? (excluded ? '已排除' : '未设目标') : '% 输出'}
+        unit={target === null ? (excluded ? '已排除' : '未设目标') : isGpu ? '% 下限' : '% 输出'}
         testId="configure-channel"
         onClick={edit}
         chart={
@@ -220,6 +255,16 @@ export default function FanOverview({ dark, onConfigure, onDevices, onMonitor, o
       actions={cards}
       art={
         <FanInstrument
+          key={[main?.Id, current, main?.Mode, bounds.floor, bounds.ceiling, blocked, visible].join(
+            '/',
+          )}
+          gpu={isGpu}
+          rpm={visible ? mainRpm : null}
+          minimum={Math.ceil(bounds.floor)}
+          maximum={Math.floor(bounds.ceiling)}
+          initial={bounds.fixed}
+          disabled={blocked || busy}
+          onApply={applyManual}
           target={target}
           dark={dark}
           caption={

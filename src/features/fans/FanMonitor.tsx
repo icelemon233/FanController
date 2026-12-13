@@ -129,7 +129,10 @@ function Graphs({
           !ready && !inspecting
             ? '未确认'
             : point?.owner === 'controller'
-              ? 'FanController' + (point.target !== null ? ' · ' + fmt(point.target, '%') : '')
+              ? 'FanController' +
+                (point.target !== null
+                  ? (c.Group === 'GPU' ? ' · 下限 ' : ' · ') + fmt(point.target, '%')
+                  : '')
               : point?.owner === 'fault'
                 ? '控制异常'
                 : point?.owner === 'hardware'
@@ -148,8 +151,8 @@ function Graphs({
   const max = thermal
     ? Math.max(110, ...rows.map((row) => peakValue(row.data) ?? 0))
     : Math.max(1000, ...rows.map((row) => Math.ceil((peakValue(row.data) ?? 0) / 500) * 500));
-  const activeRows = rows.filter((row) => (peakValue(row.data) ?? 0) > 0);
-  const inactiveRows = rows.filter((row) => (peakValue(row.data) ?? 0) === 0);
+  // Zero RPM is a reading. A sensor absent from the entire window has no trace.
+  const measured = rows.filter((row) => peakValue(row.data) !== null);
   const display = (row: (typeof rows)[number]) => (
     <div key={row.key} className="rpm-track">
       <div className="rpm-track-name">
@@ -189,51 +192,54 @@ function Graphs({
           }}
         />
       </div>
-      <div className="rpm-track header-track">
-        <span>{thermal ? '传感器' : '风扇'}</span>
-        <span>{inspecting ? clock(selected?.at ?? at) : ready ? '当前' : '已暂停'}</span>
-        <span>峰值</span>
-        <span>
-          <span>{clock(start)}</span>
-          <span>{clock(last)}</span>
-        </span>
-      </div>
-      <div className="trace-list">
-        {activeRows.map(display)}
-        {inactiveRows.length > 0 && (
-          <details open={activeRows.length === 0}>
-            <summary>
-              {thermal ? '暂无温度读数' : '停转或无读数'} ({inactiveRows.length})
-            </summary>
-            {inactiveRows.map(display)}
-          </details>
-        )}
-      </div>
-      <div className="time-selector">
-        <span>{inspecting ? (selected ? clock(selected.at) : '该时刻无读数') : '回看'}</span>
-        <input
-          type="range"
-          aria-label="历史采样时刻"
-          aria-valuetext={selected ? clock(selected.at) : '无读数'}
-          max={seconds}
-          value={Math.round((at - start) / 1000)}
-          onChange={(e) => {
-            const v = Number(e.target.value);
-            pin(start + 1000 * v);
-          }}
-        />
-        <button
-          className="cn-plain"
-          type="button"
-          disabled={!cursor}
-          onClick={() => {
-            setHover(null);
-            onCursor(null);
-          }}
-        >
-          最新
-        </button>
-      </div>
+      {!measured.length ? (
+        <div className="trace-empty">
+          <Empty description={thermal ? '此时段没有温度读数' : '此时段没有转速读数'} />
+          {cursor && (
+            <button type="button" className="cn-plain" onClick={() => onCursor(null)}>
+              返回最新
+            </button>
+          )}
+        </div>
+      ) : (
+        <>
+          <div className="rpm-track header-track">
+            <span>{thermal ? '传感器' : '风扇'}</span>
+            <span>{inspecting ? clock(selected?.at ?? at) : ready ? '当前' : '已暂停'}</span>
+            <span>峰值</span>
+            <span>
+              <span>{clock(start)}</span>
+              <span>{clock(last)}</span>
+            </span>
+          </div>
+          <div className="trace-list">{measured.map(display)}</div>
+          <div className="time-selector">
+            <span>{inspecting ? (selected ? clock(selected.at) : '该时刻无读数') : '回看'}</span>
+            <input
+              type="range"
+              aria-label="历史采样时刻"
+              aria-valuetext={selected ? clock(selected.at) : '无读数'}
+              max={seconds}
+              value={Math.round((at - start) / 1000)}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                pin(start + 1000 * v);
+              }}
+            />
+            <button
+              className="cn-plain"
+              type="button"
+              disabled={!cursor}
+              onClick={() => {
+                setHover(null);
+                onCursor(null);
+              }}
+            >
+              最新
+            </button>
+          </div>
+        </>
+      )}
     </section>
   );
 }

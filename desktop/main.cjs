@@ -691,7 +691,7 @@ async function initialize() {
   });
   if (!hidden) {
     try {
-      tray = new Tray(nativeImage.createFromPath(path.join(root, 'src/assets/tray.png')));
+      tray = new Tray(nativeImage.createFromPath(path.join(root, 'assets/app.ico')));
       tray.setToolTip(qa ? 'FanController · UI 验证（演示）' : 'FanController');
       trayMenu = new TrayMenu({
         items: [

@@ -8,6 +8,7 @@ const kindLabels: Record<string, string> = {
   Fan: '转速',
   Control: '输出',
   Load: '负载',
+  Power: '功耗',
   Voltage: '电压',
 };
 
@@ -108,9 +109,11 @@ export default function FanSensors() {
                     ? 'RPM'
                     : sensor.Kind === 'Temperature'
                       ? '°C'
-                      : sensor.Kind === 'Voltage'
-                        ? 'V'
-                        : '%';
+                      : sensor.Kind === 'Power'
+                        ? 'W'
+                        : sensor.Kind === 'Voltage'
+                          ? 'V'
+                          : '%';
                 return (
                   <span className="tabular-number">
                     {sensor.Value.toFixed(sensor.Kind === 'Fan' ? 0 : 1)} {unit}

@@ -140,3 +140,47 @@ test('recovery history distinguishes waiting, cancellation and a confirmed retur
   events.update(waiting);
   assert.match(events.update(snapshot('initial', 'selected', false))[0].message, /未恢复/);
 });
+
+test('GPU speed rises are scoped to one card and suppressed during interruptions and alerts', () => {
+  const log = createControlEvents();
+  const sample = snapshot('first', 'a', true);
+  const frame = sample.Snapshot;
+  const channel = frame.Channels[0];
+  channel.Id = 'adlx/8/fan';
+  function poll(second, rpm) {
+    frame.Time = '/Date(' + (1700000000000 + second * 1000) + ')/';
+    frame.Sensors = [
+      ['rpm', 'Fan', rpm],
+      ['hotspot', 'Temperature', 75],
+      ['temperature', 'Temperature', 54],
+      ['usage', 'Load', 87],
+      ['board', 'Power', 212],
+    ].map(([key, Kind, Value]) => ({
+      Id: channel.Id + '/' + key,
+      Kind,
+      Value,
+      Time: frame.Time,
+      Group: 'GPU',
+    }));
+    frame.Sensors.unshift({ ...frame.Sensors[1], Id: 'adlx/3/fan/hotspot', Value: 97 });
+    return log.update(sample);
+  }
+  assert.equal(poll(1, 1310), undefined);
+  assert.equal(poll(2, 1542), undefined);
+  const event = poll(5, 1760)[0].message;
+  assert.match(event, /1310 → 1760 RPM.*下限 40%.*核心 54°C.*热点 75°C.*负载 87%.*212 W/);
+  assert.doesNotMatch(event, /97/);
+  assert.equal(poll(6, 2241), undefined);
+  assert.equal(poll(10, 1220), undefined);
+  assert.equal(poll(13, 2087), undefined);
+  assert.equal(poll(152, 1240), undefined);
+  assert.equal(poll(164, 2370), undefined);
+  assert.equal(poll(166, 1290), undefined);
+  channel.Status = '驱动曲线已恢复';
+  assert.match(poll(167, 2050)[0].message, /驱动曲线已恢复/);
+  assert.equal(frame.ControlEvents.length, 2);
+  channel.Status = '随温度调节';
+  assert.equal(poll(169, 1234), undefined);
+  frame.SessionId = 'next';
+  assert.equal(poll(172, 2000), undefined);
+});

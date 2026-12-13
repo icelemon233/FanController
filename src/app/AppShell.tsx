@@ -71,6 +71,7 @@ export default function AppShell({
   const [initialClose] = useState(() => closePreference.read());
   const [closeBehavior, setCloseBehavior] = useState(initialClose.value);
   const [maximized, setMaximized] = useState(false);
+  const [windowVisible, setWindowVisible] = useState(true);
   const [captionHover, setCaptionHover] = useState<CaptionHover>('none');
   const { snapshot, busy } = state;
   const frame = snapshot?.Snapshot;
@@ -84,6 +85,7 @@ export default function AppShell({
     () =>
       windows.subscribeWindowState((isMaximized, visible) => {
         controller.setViewVisible(visible);
+        setWindowVisible(visible);
         if (visible) setMaximized(isMaximized);
       }),
     [controller, windows],
@@ -341,6 +343,7 @@ export default function AppShell({
           <Suspense fallback={loading}>
             {page === 'home' ? (
               <FanOverview
+                visible={windowVisible}
                 dark={mode === 'dark'}
                 onConfigure={(id) => configure('single', id)}
                 onSetup={() => setSetup(true)}

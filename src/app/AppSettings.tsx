@@ -2,6 +2,7 @@ import { App, Button, Switch, Typography } from 'antd';
 import { useEffect, useState } from 'react';
 import version from '../../version.json';
 import { SwitchRow } from '../cinna/Hub.tsx';
+import { dialSoundEnabled, setDialSound } from '../features/fans/dialSound.ts';
 import { useFanControl } from '../features/fans/FanControlProvider.tsx';
 import type { CloseBehavior, ThemePreference } from '../platform/appearance.ts';
 import type { WindowControls } from './runtime.ts';
@@ -68,6 +69,25 @@ function LoginSetting({ windows }: { windows: WindowControls }) {
           onChange={update}
         />
       )}
+    </div>
+  );
+}
+
+function DialSetting() {
+  const { message } = App.useApp();
+  const [enabled, setEnabled] = useState(dialSoundEnabled);
+  return (
+    <div className="setting-row">
+      <label htmlFor="dial-sound">轮盘音效</label>
+      <Switch
+        id="dial-sound"
+        checked={enabled}
+        onChange={(value) => {
+          setEnabled(value);
+          const issue = setDialSound(value);
+          if (issue) void message.warning(issue);
+        }}
+      />
     </div>
   );
 }
@@ -151,7 +171,7 @@ export default function AppSettings({
             </section>
           )}
           <section className="settings-section">
-            <h2>外观</h2>
+            <h2>外观与声音</h2>
             <div className="setting-row">
               <span>主题</span>
               <SwitchRow<ThemePreference>
@@ -165,6 +185,7 @@ export default function AppSettings({
                 ]}
               />
             </div>
+            <DialSetting />
           </section>
           {windows.desktop && (
             <section className="settings-section">

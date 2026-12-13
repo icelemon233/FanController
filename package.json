@@ -46,7 +46,7 @@
     "pnpm": "11.25.0"
   },
   "author": "Cinna",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "FanController Windows desktop application",
   "main": "desktop/main.cjs",
   "license": "UNLICENSED",

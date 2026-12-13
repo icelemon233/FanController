@@ -139,3 +139,17 @@ test('fixed five-minute history survives new samples and pointer exit until Late
   assert.equal(live?.inspecting, false);
   assert.equal(live?.start, first.at + 305000);
 });
+
+test('a hotspot-only sample does not create a duplicate GPU core trace', () => {
+  const snapshot = at(0);
+  const demo = snapshot.Snapshot.Sensors.find((s) => s.Kind === 'Temperature');
+  assert.ok(demo);
+  snapshot.Snapshot.Sensors = [
+    { ...demo, Id: 'adlx/8/fan/hotspot', Name: 'GPU 热点', Group: 'GPU', Value: 75 },
+    { ...demo, Id: 'adlx/8/fan/usage', Name: 'GPU 负载', Kind: 'Load', Group: 'GPU', Value: 95 },
+  ];
+  const sample = appendSample([], snapshot)[0];
+  assert.equal(sample?.gpu, null);
+  assert.equal(sample?.cpu, null);
+  assert.equal(sample?.hotspot, 75);
+});

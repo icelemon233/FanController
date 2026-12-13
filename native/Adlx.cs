@@ -240,6 +240,12 @@ namespace CinnaFanCon
                     readings.Add(new SensorReading { Id=id+"/temperature",Name="GPU 核心",Device=name,Group="GPU",Kind="Temperature",Value=t,Time=now });
                 if(AdlxBackend.V<AdlxBackend.GetDouble>(metric,8)(metric,out t)==0 && Numbers.Finite(t))
                     readings.Add(new SensorReading { Id=id+"/hotspot",Name="GPU 热点",Device=name,Group="GPU",Kind="Temperature",Value=t,Time=now });
+                // IADLXGPUMetrics::GPUUsage and GPUTotalBoardPower on the same
+                // sample. Optional diagnostic readings are never control inputs.
+                if(AdlxBackend.V<AdlxBackend.GetDouble>(metric,4)(metric,out t)==0 && Numbers.Finite(t) && t>=0 && t<=100)
+                    readings.Add(new SensorReading { Id=id+"/usage",Name="GPU 负载",Device=name,Group="GPU",Kind="Load",Value=t,Time=now });
+                if(AdlxBackend.V<AdlxBackend.GetDouble>(metric,10)(metric,out t)==0 && Numbers.Finite(t) && t>0)
+                    readings.Add(new SensorReading { Id=id+"/board",Name="显卡整卡功耗",Device=name,Group="GPU",Kind="Power",Value=t,Time=now });
                 if(AdlxBackend.V<AdlxBackend.GetInt>(metric,11)(metric,out rpm)==0 && rpm>=0)
                     readings.Add(new SensorReading { Id=DefaultRpmId,Name="显卡风扇",Device=name,Group="GPU",Kind="Fan",Value=rpm,Time=now });
             }
