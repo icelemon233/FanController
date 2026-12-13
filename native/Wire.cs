@@ -22,6 +22,7 @@ namespace CinnaFanCon
         [DataMember(EmitDefaultValue=false)] public AppSnapshot Snapshot;
         [DataMember(EmitDefaultValue=false)] public List<FanProfile> Profiles;
         [DataMember(EmitDefaultValue=false)] public List<ChannelRecommendation> Recommendations;
+        [DataMember(EmitDefaultValue=false)] public bool RecoveryPending;
         [DataMember] public int Applied;
         [DataMember] public int Skipped;
     }

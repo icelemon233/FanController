@@ -57,6 +57,8 @@ namespace CinnaFanCon
             if (!Numbers.Finite(Minimum) || Minimum < 20 || Minimum > 100) return "请将最低输出设为 20–100%。";
             if (!Numbers.Finite(Manual) || Manual < 0 || Manual > 100) return "请将固定输出设为 0–100%。";
             if (Mode != FanMode.Hardware && Mode != FanMode.Manual && Mode != FanMode.Curve) return "控制方式无效，请重新选择。";
+            if (Points != null && (Points.Count > 12 || Points.Any(p => p == null || !Numbers.Finite(p.Temperature) || !Numbers.Finite(p.Duty))))
+                return "曲线含有无效节点。";
             if (Mode != FanMode.Curve) return null;
             if (Points == null || Points.Count < 2 || Points.Count > 12) return "曲线需包含 2–12 个节点。";
             for (int i=0; i<Points.Count; i++)
@@ -110,6 +112,15 @@ namespace CinnaFanCon
 
     public static class TemperatureSources
     {
+        public static IList<SensorReading> ForPort(string portId, IList<SensorReading> readings)
+        {
+            // The ADLX device id is part of each reading. A second GPU cannot mask
+            // loss of this card's sensors or force this card into thermal protection.
+            if(String.IsNullOrEmpty(portId) || !portId.StartsWith("adlx/",StringComparison.Ordinal))return readings;
+            string prefix=portId+"/";
+            return readings.Where(r=>r.Group!="GPU" || (r.Id??"").StartsWith(prefix,StringComparison.Ordinal)).ToList();
+        }
+
         public static double? Resolve(string source, IList<SensorReading> readings, DateTime now)
         {
             if (source == "group/mix")
@@ -122,7 +133,7 @@ namespace CinnaFanCon
             else if (source=="group/gpu")
             {
                 var gpu=list.Where(r=>r.Group=="GPU").ToList();
-                var core=gpu.Where(r=>!IsHotspot(r.Name) && !r.Name.ToLowerInvariant().Contains("memory") && !r.Name.ToLowerInvariant().Contains("vram")).ToList();
+                var core=gpu.Where(r=>!IsHotspot(r.Name) && !(r.Name??"").ToLowerInvariant().Contains("memory") && !(r.Name??"").ToLowerInvariant().Contains("vram")).ToList();
                 list=core.Count>0 ? core : gpu;
             }
             else list=list.Where(r=>r.Id==source);
@@ -132,10 +143,20 @@ namespace CinnaFanCon
 
         public static bool IsHotspot(string name) { string s=(name??"").ToLowerInvariant(); return s.Contains("hotspot") || s.Contains("hot spot") || s.Contains("junction") || s.Contains("热点"); }
 
-        public static bool Overheat(IList<SensorReading> readings, DateTime now)
+        // A CPU-only spike cannot be cooled by running an unrelated video card at full speed.
+        // A case fan still protects both components, even when its selected source is unavailable.
+        public static string Alarm(IList<SensorReading> readings, DateTime now, string group, string role, string source)
         {
-            return readings.Any(r=>r.Kind=="Temperature" && r.IsFresh(now) &&
-                ((r.Group=="CPU" && r.Value>=90) || (r.Group=="GPU" && r.Value>=(IsHotspot(r.Name)?105:90))));
+            foreach(var r in readings)
+            {
+                if(r.Kind!="Temperature" || !r.IsFresh(now))continue;
+                if(r.Group=="CPU" && r.Value>=90 && (group!="GPU" || source=="group/mix" || source=="group/cpu" || source==r.Id))
+                    return "CPU 高温保护";
+                if(r.Group=="GPU" && r.Value>=(IsHotspot(r.Name)?105:90) &&
+                    (group=="GPU" || role!="CPU" || source=="group/mix" || source=="group/gpu" || source==r.Id))
+                    return IsHotspot(r.Name)?"显卡热点保护":"显卡高温保护";
+            }
+            return null;
         }
     }
 
@@ -152,6 +173,12 @@ namespace CinnaFanCon
         void Restore();
     }
 
+    // A checked port can detect a driver reset even while the requested value is unchanged.
+    public interface ICheckedPort
+    {
+        bool NeedsRefresh(DateTime now, bool changingTarget);
+    }
+
     [DataContract]
     public sealed class ChannelView
     {
@@ -163,6 +190,8 @@ namespace CinnaFanCon
         [DataMember] public string Status;
         [DataMember] public FanMode Mode;
         [DataMember] public double? Target;
+        [DataMember] public double Minimum;
+        [DataMember] public double Maximum;
         [DataMember] public bool Owned;
         [DataMember] public string Error;
         [DataMember(EmitDefaultValue=false)] public FanProfile ActiveProfile;
@@ -177,7 +206,7 @@ namespace CinnaFanCon
         public string Status = "未接管";
         public string Error;
         private double? heldTemperature;
-        private DateTime lastWrite = DateTime.MinValue;
+        private double? descendingTarget;
         private DateTime lastSample = DateTime.MinValue;
 
         public ControlSession(IControlPort port) { Port=port; }
@@ -186,23 +215,27 @@ namespace CinnaFanCon
         {
             string error=profile.Validate();
             if(error!=null) throw new ArgumentException(error);
+            if(profile.Excluded==true && profile.Mode!=FanMode.Hardware) throw new ArgumentException("已排除的风扇不能接管。");
             if(profile.Id!=Port.Id) throw new ArgumentException("设置与风扇不匹配，请重新打开这组风扇的设置。");
             if(profile.Mode==FanMode.Hardware) { Release(); return; }
-            Profile=profile.Clone(); heldTemperature=null; lastSample=DateTime.MinValue; LastTarget=null; Error=null;
+            Profile=profile.Clone(); heldTemperature=null; lastSample=DateTime.MinValue; LastTarget=null; descendingTarget=null; Error=null;
         }
 
         public void Tick(IList<SensorReading> readings, DateTime now)
         {
             if(Profile==null || Profile.Mode==FanMode.Hardware) return;
+            readings=TemperatureSources.ForPort(Port.Id,readings);
             double? safety=TemperatureSources.Resolve(Port.Group=="GPU"?"group/gpu":"group/cpu",readings,now);
             double? source=TemperatureSources.Resolve(Profile.Source,readings,now);
             var lastPoint=Profile.Mode==FanMode.Curve?Profile.Points[Profile.Points.Count-1]:null;
-            bool overheat=TemperatureSources.Overheat(readings,now) ||
-                (lastPoint!=null && lastPoint.Duty>=100 && source.HasValue && source.Value>=lastPoint.Temperature);
+            string alarm=TemperatureSources.Alarm(readings,now,Port.Group,Profile.Role,Profile.Mode==FanMode.Curve?Profile.Source:null);
+            if(alarm==null && lastPoint!=null && lastPoint.Duty>=100 && source.HasValue && source.Value>=lastPoint.Temperature)
+                alarm="已达曲线满速温度";
+            bool overheat=alarm!=null;
             bool missing=!safety.HasValue || (Profile.Mode==FanMode.Curve && !source.HasValue);
             bool emergency=overheat || missing;
             double target;
-            if(emergency) { heldTemperature=source; target=Port.Maximum; Status=overheat ? "高温保护 · 最高输出" : "温度不可用 · 最高输出保护"; }
+            if(emergency) { heldTemperature=source; target=Port.Maximum; Status=overheat ? alarm+" · 最高输出" : "温度不可用 · 最高输出保护"; }
             else if(Profile.Mode==FanMode.Manual) { target=Profile.Manual; Status="固定输出"; }
             else
             {
@@ -217,21 +250,32 @@ namespace CinnaFanCon
                 else if(t>=heldTemperature.Value || heldTemperature.Value-t>=3) heldTemperature=t;
                 target=Profile.Evaluate(heldTemperature.Value); Status="随温度调节";
             }
-            lastSample=now;
             target=Numbers.Clamp(Math.Max(Profile.Minimum,target),Port.Minimum,Port.Maximum);
             bool descending=!emergency && LastTarget.HasValue && target<LastTarget.Value;
             if(descending)
             {
-                double elapsed=Numbers.Clamp((now-lastWrite).TotalSeconds,0,3);
-                target=Math.Max(target,LastTarget.Value-3*elapsed);
+                // Limit each fresh sample, not the time since the last hardware write.
+                // Carry the fraction only while falling so subsecond polls still make progress.
+                double elapsed=Numbers.Clamp((now-lastSample).TotalSeconds,0,1);
+                double from=descendingTarget.GetValueOrDefault(LastTarget.Value);
+                target=Math.Max(target,from-3*elapsed);
+                descendingTarget=target;
             }
-            target=descending?Math.Ceiling(target):Math.Round(target);
-            if(!LastTarget.HasValue || Math.Abs(target-LastTarget.Value)>=1)
+            else descendingTarget=null;
+            lastSample=now;
+            target=Numbers.Clamp(descending?Math.Ceiling(target):Math.Round(target),Port.Minimum,Port.Maximum);
+            var verified=Port as ICheckedPort;
+            bool changed=!LastTarget.HasValue || Math.Abs(target-LastTarget.Value)>=1;
+            // Catch a game profile reset between scheduled checks before replacing its
+            // output. An emergency rise bypasses the extra read and still verifies the write.
+            bool refresh=Owned && verified!=null && !(changed && emergency) && verified.NeedsRefresh(now,changed);
+            if(changed || refresh)
             {
                 // Mark ownership before any write: a failed call may have partially modified hardware.
                 Owned=true;
                 Port.Write(target);
-                LastTarget=target; lastWrite=now;
+                LastTarget=target;
+                if(refresh && !emergency)Status="驱动曲线已恢复";
             }
             Error=null;
         }
@@ -239,13 +283,13 @@ namespace CinnaFanCon
         public void Release()
         {
             if(Owned) Port.Restore();
-            Owned=false; Profile=null; LastTarget=null; heldTemperature=null; Error=null; Status="未接管";
+            Owned=false; Profile=null; LastTarget=null; heldTemperature=null; descendingTarget=null; Error=null; Status="未接管";
         }
 
         public ChannelView View()
         {
             return new ChannelView { Id=Port.Id,Name=Port.Name,Device=Port.Device,Group=Port.Group,DefaultRpmId=Port.DefaultRpmId,
-                Status=Status,Mode=Profile==null?FanMode.Hardware:Profile.Mode,Target=LastTarget,Owned=Owned,Error=Error,ActiveProfile=Profile==null?null:Profile.Clone() };
+                Minimum=Port.Minimum,Maximum=Port.Maximum,Status=Status,Mode=Profile==null?FanMode.Hardware:Profile.Mode,Target=LastTarget,Owned=Owned,Error=Error,ActiveProfile=Profile==null?null:Profile.Clone() };
         }
     }
 
@@ -263,13 +307,22 @@ namespace CinnaFanCon
         [DataMember] public string Cpu;
         [DataMember] public string Gpu;
         [DataMember(EmitDefaultValue=false)] public string CoolingMode;
+        [DataMember(EmitDefaultValue=false)] public bool? HasLastPlan;
+        [DataMember(EmitDefaultValue=false)] public string SessionId;
+        [DataMember(EmitDefaultValue=false)] public string PlanToken;
+        [DataMember(EmitDefaultValue=false)] public string LastMode;
         [DataMember(EmitDefaultValue=false)] public Dictionary<string,List<CurvePoint>> NativeFanCurves;
     }
 
     [DataContract]
     public sealed class ProfileStore
     {
+        // Profiles are the user's custom edits. Keep preset/session state separate, including
+        // an explicit empty selection after release. Missing fields describe a legacy file.
         [DataMember] public List<FanProfile> Profiles = new List<FanProfile>();
+        [DataMember(EmitDefaultValue=false)] public List<FanProfile> LastActive;
+        [DataMember(EmitDefaultValue=false)] public string PlanToken;
+        [DataMember(EmitDefaultValue=false)] public string LastMode;
         public static string PathName { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"cinna-fanCon","profiles.json"); } }
         public static ProfileStore Load()
         {
@@ -280,35 +333,79 @@ namespace CinnaFanCon
                 if(!File.Exists(legacy))return new ProfileStore();
                 path=legacy;
             }
+            return Read(path);
+        }
+        public static ProfileStore Read(string path)
+        {
             using(var stream=File.OpenRead(path))
             {
+                if(stream.Length>524288)throw new InvalidDataException("风扇配置文件过大。");
                 var store=(ProfileStore)new DataContractJsonSerializer(typeof(ProfileStore)).ReadObject(stream);
-                if(store==null || store.Profiles==null) throw new InvalidDataException("风扇配置文件缺少有效设置。");
+                if(store==null) throw new InvalidDataException("风扇配置文件缺少有效设置。");
+                store.Check();
                 return store;
             }
+        }
+
+        private static void CheckProfiles(IList<FanProfile> profiles,bool active)
+        {
+            if(profiles==null || profiles.Count>64)throw new InvalidDataException("风扇配置数量无效。");
+            var keys=new HashSet<string>();
+            foreach(var p in profiles)
+            {
+                if(p==null || p.Validate()!=null || !keys.Add(p.Id) || p.Id.Length>512 || (p.Name??"").Length>256 ||
+                    (p.RpmId??"").Length>512 || (p.Source??"").Length>512 ||
+                    (active && (p.Excluded==true || p.Mode==FanMode.Hardware)))
+                    throw new InvalidDataException("风扇配置含有无效设置或重复通道。");
+            }
+        }
+        private void Check()
+        {
+            CheckProfiles(Profiles,false);
+            if(LastActive==null)return;
+            CheckProfiles(LastActive,true);
+            if(LastActive.Count>0 && LastMode!="自定义" && !CoolingPlanner.ValidMode(LastMode))
+                throw new InvalidDataException("无法识别上次的风扇模式。");
+            if(LastActive.Any(p=>Profiles.Any(saved=>saved.Id==p.Id && saved.Excluded==true)))
+                throw new InvalidDataException("上次的风扇模式包含已排除的通道。");
+        }
+        public List<FanProfile> ResumeProfiles(bool last)
+        {
+            var selected=last && LastActive!=null ? LastActive : Profiles;
+            return selected.Where(p=>p.Mode!=FanMode.Hardware && p.Excluded!=true).Select(p=>p.Clone()).ToList();
         }
         public FanProfile Find(ChannelView channel)
         {
             var found=Profiles.FirstOrDefault(p=>p.Id==channel.Id);
             return found!=null ? found.Clone() : new FanProfile { Id=channel.Id,Name=channel.Name,RpmId=channel.DefaultRpmId,Source=channel.Group=="GPU"?"group/gpu":"group/cpu",Mode=FanMode.Curve };
         }
-        public void Save(FanProfile profile)
+        public void Commit(IEnumerable<FanProfile> edits,IEnumerable<FanProfile> active,string mode,string path)
         {
-            SaveMany(new[] { profile });
-        }
-        public void SaveMany(IEnumerable<FanProfile> profiles)
-        {
-            var incoming=profiles.Select(p=>p.Clone()).ToList();
-            foreach(var profile in incoming) { string error=profile.Validate(); if(error!=null) throw new ArgumentException(error); }
+            var incoming=edits.ToList();
+            CheckProfiles(incoming,false);
             var ids=new HashSet<string>(incoming.Select(p=>p.Id));
-            var all=Profiles.Where(p=>!ids.Contains(p.Id)).ToList(); all.AddRange(incoming);
-            var replacement=new ProfileStore { Profiles=all };
-            Directory.CreateDirectory(Path.GetDirectoryName(PathName));
-            string temporary=PathName+".tmp";
-            using(var stream=File.Create(temporary)) new DataContractJsonSerializer(typeof(ProfileStore)).WriteObject(stream,replacement);
-            if(File.Exists(PathName)) File.Replace(temporary,PathName,PathName+".bak");
-            else File.Move(temporary,PathName);
-            Profiles=all;
+            var all=Profiles.Where(p=>!ids.Contains(p.Id)).Concat(incoming).Select(p=>p.Clone()).ToList();
+            var running=active.Select(p=>p.Clone()).ToList();
+            var replacement=new ProfileStore { Profiles=all, LastActive=running, LastMode=running.Count==0?null:mode,
+                PlanToken=running.Count==0?null:Guid.NewGuid().ToString("N") };
+            replacement.Check();
+            if(path!=null)
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                string temporary=path+"."+Guid.NewGuid().ToString("N")+".tmp";
+                try
+                {
+                    using(var stream=new FileStream(temporary,FileMode.CreateNew,FileAccess.Write,FileShare.None))
+                    {
+                        new DataContractJsonSerializer(typeof(ProfileStore)).WriteObject(stream,replacement);
+                        stream.Flush(true);
+                    }
+                    if(File.Exists(path)) File.Replace(temporary,path,path+".bak");
+                    else File.Move(temporary,path);
+                }
+                finally { if(File.Exists(temporary))File.Delete(temporary); }
+            }
+            Profiles=all; LastActive=running; LastMode=replacement.LastMode; PlanToken=replacement.PlanToken;
         }
     }
 }

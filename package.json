@@ -1,0 +1,96 @@
+{
+  "name": "fan-controller",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome lint src tests/frontend desktop tests/desktop vite.config.ts scripts/dev.mjs scripts/package-directory.mjs --error-on-warnings",
+    "format": "biome format --write src tests/frontend desktop tests/desktop vite.config.ts scripts/dev.mjs scripts/package-directory.mjs",
+    "format:check": "biome format src tests/frontend desktop tests/desktop vite.config.ts scripts/dev.mjs scripts/package-directory.mjs",
+    "test": "node --test tests/frontend/*.test.ts tests/desktop/*.test.cjs",
+    "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test",
+    "build": "pnpm typecheck && vite build",
+    "build:demo": "pnpm typecheck && vite build --mode demo --outDir dist-demo",
+    "preview:demo": "vite preview --outDir dist-demo --host 127.0.0.1",
+    "preview": "vite preview --host 127.0.0.1",
+    "dev:renderer": "vite --host 127.0.0.1",
+    "desktop": "electron .",
+    "build:app": "pwsh -NoProfile -File scripts/build.ps1",
+    "native": "pwsh -NoProfile -File scripts/build-native.ps1",
+    "test:native": "pwsh -NoProfile -File scripts/test.ps1 && pwsh -NoProfile -File scripts/test-worker-connection.ps1 && node scripts/test-bridge.mjs",
+    "package": "pwsh -NoProfile -File scripts/build-installer.ps1 -PackageOnly"
+  },
+  "dependencies": {
+    "classic-level": "3.0.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.5.15",
+    "@types/node": "24.19.2",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.1.2",
+    "typescript": "7.0.2",
+    "vite": "8.3.4",
+    "electron": "45.0.0",
+    "electron-builder": "26.15.3",
+    "@ant-design/icons": "6.3.4",
+    "antd": "6.6.6",
+    "lucide-react": "1.61.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=24.19.0 <25",
+    "pnpm": "11.25.0"
+  },
+  "author": "Cinna",
+  "version": "1.3.1",
+  "description": "FanController Windows desktop application",
+  "main": "desktop/main.cjs",
+  "license": "UNLICENSED",
+  "build": {
+    "appId": "FanController",
+    "productName": "FanController",
+    "copyright": "Copyright © 2026 Cinna",
+    "electronDist": "node_modules/electron/dist",
+    "npmRebuild": false,
+    "directories": {
+      "output": ".packaging/electron"
+    },
+    "files": [
+      "dist/**/*",
+      "desktop/**/*",
+      "assets/app.ico",
+      "src/design/window-shell.json",
+      "version.json",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "desktop/win32/*.node",
+      "**/classic-level/prebuilds/**/*.node"
+    ],
+    "extraFiles": [
+      {
+        "from": "native/publish",
+        "to": "native",
+        "filter": [
+          "*.exe",
+          "*.dll",
+          "*.config"
+        ]
+      },
+      {
+        "from": "third-party",
+        "to": "licenses/app"
+      }
+    ],
+    "win": {
+      "target": "dir",
+      "icon": "assets/app.ico",
+      "requestedExecutionLevel": "asInvoker",
+      "signExecutable": false
+    }
+  }
+}

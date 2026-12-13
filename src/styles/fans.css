@@ -1,0 +1,1250 @@
+.overview-board {
+  display: grid;
+  grid-template-columns: minmax(355px, 0.8fr) 1.2fr;
+  align-items: center;
+  border: 1px solid var(--fd-panel-border);
+  border-radius: var(--fd-radius-panel);
+  background: var(--fd-container);
+  min-width: 0;
+}
+.mode-panel {
+  padding: 14px 22px;
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.mode-heading,
+.mode-summary,
+.temperature-label,
+.stat-value-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mode-summary {
+  font-size: 13px;
+  color: var(--fd-muted);
+  font-variant-numeric: tabular-nums;
+}
+.mode-summary .ant-btn,
+.mode-heading .ant-btn {
+  margin-inline-end: -8px;
+  padding-inline: 8px;
+}
+.mode-summary .lucide {
+  width: 16px;
+}
+.mode-heading h4.ant-typography {
+  margin: 0;
+  font-size: 16px;
+}
+.mode-choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.mode-choices .ant-btn {
+  height: 54px;
+  gap: 8px;
+  font-weight: 600;
+  padding-inline: 6px;
+}
+.mode-choices .ant-btn-default:not(:disabled) {
+  background: var(--fd-layout);
+  border-color: var(--fd-border);
+}
+.mode-choices .ant-btn-default:not(:disabled):hover {
+  background: var(--fd-primary-bg);
+  border-color: var(--fd-primary);
+}
+.mode-choices .lucide {
+  width: 21px;
+  height: 21px;
+}
+.mode-choices .ant-btn-default:not(:disabled) .lucide {
+  color: var(--fd-primary);
+}
+.thermal-readings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.temperature-panel {
+  --trend-color: var(--fd-primary);
+  padding: 0 22px;
+  min-width: 0;
+  border-left: 1px solid var(--fd-border);
+}
+.temperature-panel[data-group="GPU"] {
+  --trend-color: var(--fd-success);
+}
+.temperature-label {
+  justify-content: flex-start;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.temperature-label .lucide {
+  color: var(--trend-color);
+}
+.temperature-label .ant-typography {
+  margin-left: auto;
+  font-size: 12px;
+}
+.stat-value-row {
+  margin: 4px 0;
+}
+.temperature-value {
+  font-size: clamp(32px, 4.2cqw, 44px);
+  letter-spacing: -0.025em;
+  font-weight: 600;
+  line-height: 1.38;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.temperature-value[data-level="danger"] {
+  color: var(--fd-danger);
+}
+.temperature-value[data-level="warning"] {
+  color: var(--fd-warning);
+}
+.temperature-unit {
+  font-size: 17px;
+  font-weight: 400;
+  color: var(--fd-muted);
+  margin-left: 5px;
+}
+.mini-trend {
+  width: min(50%, 164px);
+  min-width: 0;
+}
+.stat-subtitle.ant-typography {
+  display: block;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.hardware-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 18px 0;
+  background: var(--fd-container);
+  border: 1px solid var(--fd-border);
+  border-radius: var(--fd-radius-panel);
+}
+.hardware-summary > div {
+  padding: 0 20px;
+}
+.hardware-summary > div + div {
+  border-left: 1px solid var(--fd-border);
+}
+.hardware-name {
+  font-weight: 600;
+}
+.workbench-heading .lucide:not(.ant-btn .lucide) {
+  color: var(--fd-primary);
+}
+.fan-workbench .ant-card-body,
+.sensor-workbench .ant-card-body {
+  padding-block: 16px;
+}
+.workbench-footer .lucide {
+  color: var(--fd-success);
+}
+.workbench-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: var(--space-header-body);
+  flex-wrap: wrap;
+}
+.workbench-heading h4.ant-typography,
+.profile-heading h4.ant-typography,
+.review-heading h4.ant-typography {
+  margin: 0;
+  font-size: 16px;
+  line-height: 24px;
+}
+.workbench-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.workbench-footer .ant-typography {
+  font-size: 12px;
+}
+.fan-grid-scroll {
+  overflow-x: auto;
+  border-radius: 4px;
+}
+.fan-grid {
+  width: 100%;
+
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.fan-grid th,
+.fan-grid td {
+  text-align: left;
+  padding: 4px 12px;
+  height: 40px;
+  border-bottom: 1px solid var(--fd-border);
+  font-weight: 400;
+  vertical-align: middle;
+}
+.fan-grid thead th {
+  font-size: 12px;
+  color: var(--fd-muted);
+  height: 32px;
+}
+.fan-grid th:first-child,
+.fan-grid td:first-child {
+  padding-left: 8px;
+}
+.fan-grid .fan-group-row th {
+  height: 30px;
+  font-size: 12px;
+  color: var(--fd-muted);
+  font-weight: 500;
+  background: var(--fd-fill);
+}
+.fan-grid .number-cell {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.fan-grid .fan-action {
+  width: 64px;
+  padding-right: 0;
+}
+.fan-grid .fan-action .ant-btn {
+  padding-inline: 8px;
+}
+.fan-grid tbody tr:not(.fan-group-row):not(.fan-expanded-row):hover {
+  background: var(--fd-fill);
+}
+.fan-grid .ant-tag {
+  margin: 0;
+}
+.fan-name-cell {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.fan-name-cell .fan-expand.ant-btn {
+  width: 24px;
+  min-width: 24px;
+  padding: 0;
+}
+.fan-source {
+  max-width: 210px;
+}
+.fan-source > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fan-expanded-row .ant-typography {
+  display: block;
+  font-size: 12px;
+  margin: 4px 0;
+}
+.curve-summary {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.tabular-number {
+  font-variant-numeric: tabular-nums;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.main-scroll[data-page="devices"] {
+  overflow: hidden;
+}
+.main-content[data-page="devices"] {
+  height: 100%;
+  min-height: 0;
+}
+.main-content[data-page="devices"] > .ant-alert {
+  flex-shrink: 0;
+}
+.configuration-page {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  gap: 16px;
+}
+.configuration-toolbar {
+  flex-shrink: 0;
+}
+.configuration-toolbar > .ant-typography {
+  font-size: 12px;
+}
+.configuration-workspace {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 16px;
+  min-height: 0;
+  flex: 1;
+}
+.channel-panel,
+.configuration-editor,
+.plan-review {
+  border: 1px solid var(--fd-panel-border);
+  border-radius: 12px;
+  min-width: 0;
+}
+.channel-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+.channel-panel-heading {
+  padding: 16px;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--fd-border);
+}
+.channel-list {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+  padding: 0 8px 8px;
+  scrollbar-gutter: stable;
+}
+.channel-group-title {
+  font-size: 12px;
+  color: var(--fd-muted);
+  padding: 12px 8px 4px;
+}
+.channel-list-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 8px;
+  padding: 0 8px;
+  margin-top: 4px;
+}
+.channel-list-row[data-selected="true"] {
+  background: var(--fd-primary-bg);
+}
+.channel-list-row:not([data-selected="true"]):hover {
+  background: var(--fd-fill);
+}
+.channel-choice {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--fd-ink);
+  text-align: left;
+  font: inherit;
+  min-height: 52px;
+  width: 100%;
+  min-width: 0;
+  cursor: pointer;
+  padding: 8px 0;
+}
+.channel-choice:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.channel-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.channel-reading {
+  display: block;
+  font-size: 12px;
+  color: var(--fd-muted);
+  line-height: 18px;
+  margin-top: 2px;
+}
+.channel-picker {
+  display: none;
+}
+.configuration-editor {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  border-radius: 12px;
+}
+.profile-editor {
+  padding: var(--space-panel);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.profile-heading,
+.review-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.profile-heading > .ant-typography-secondary {
+  font-size: 12px;
+}
+.profile-mode-row {
+  display: grid;
+  grid-template-columns: auto minmax(140px, 1fr);
+  gap: 16px;
+}
+.profile-mode-row .ant-radio-group {
+  display: flex;
+}
+.profile-mode-row .ant-radio-button-wrapper {
+  padding-inline: 10px;
+  white-space: nowrap;
+}
+.profile-mode-row .ant-select {
+  width: 100%;
+}
+.profile-form .ant-form-item-label > label {
+  font-size: 12px;
+  color: var(--fd-muted);
+}
+.profile-parameters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.profile-parameters .ant-input-number {
+  width: 100%;
+}
+.profile-details.ant-collapse {
+  border-color: var(--fd-border);
+  border-radius: 8px;
+}
+.profile-details.ant-collapse .ant-collapse-header {
+  padding: 10px 12px;
+}
+.curve-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.curve-heading .ant-typography {
+  font-size: 12px;
+}
+.curve-figure {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.curve-figure .ant-typography {
+  font-size: 12px;
+}
+.curve-canvas {
+  height: clamp(140px, calc(100vh - 590px), 200px);
+}
+.curve-canvas svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.curve-matrix-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--fd-border);
+  border-radius: 8px;
+  scrollbar-gutter: stable;
+}
+.curve-matrix {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  table-layout: auto;
+  font-size: 12px;
+}
+.curve-matrix th,
+.curve-matrix td {
+  padding: 4px;
+  text-align: center;
+  border-right: 1px solid var(--fd-border);
+}
+.curve-matrix th:last-child,
+.curve-matrix td:last-child {
+  border-right: 0;
+}
+.curve-matrix thead th {
+  color: var(--fd-muted);
+  font-weight: 400;
+  padding-block: 4px;
+  border-bottom: 1px solid var(--fd-border);
+}
+.curve-matrix tbody tr + tr > * {
+  border-top: 1px solid var(--fd-border);
+}
+.curve-matrix tr > th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--fd-layout);
+  text-align: left;
+  padding-inline: 12px;
+  min-width: 74px;
+  white-space: nowrap;
+}
+.curve-matrix .ant-input-number {
+  min-width: 72px;
+  width: 100%;
+}
+.curve-matrix td {
+  min-width: 82px;
+}
+.curve-matrix td[data-active="true"] {
+  background: var(--fd-primary-bg);
+}
+.configuration-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--fd-panel-border);
+}
+.configuration-feedback {
+  min-width: 0;
+  font-size: 12px;
+}
+.configuration-feedback .ant-typography {
+  font-size: 12px;
+}
+.configuration-footer > .ant-space {
+  flex-shrink: 0;
+}
+.plan-review {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  scrollbar-gutter: stable;
+}
+.plan-review > * {
+  flex-shrink: 0;
+}
+.plan-review .ant-collapse {
+  border-color: var(--fd-border);
+}
+.plan-review .ant-collapse-header-text {
+  font-weight: 500;
+}
+
+.hardware-name.ant-typography {
+  display: block;
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+}
+.hardware-summary .ant-typography-secondary {
+  font-size: 12px;
+}
+.sensor-workbench .ant-input-affix-wrapper {
+  width: 200px;
+}
+.sensor-workbench .ant-select {
+  min-width: 120px;
+}
+.ant-table-wrapper .ant-table {
+  background: transparent;
+}
+.settings-page {
+  max-width: 920px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.settings-section {
+  border: 1px solid var(--fd-panel-border);
+  border-radius: 12px;
+  padding: 24px;
+}
+.settings-section h4.ant-typography {
+  margin: 0 0 20px;
+  font-size: 16px;
+}
+.setting-row {
+  display: grid;
+  grid-template-columns: minmax(140px, 1fr) minmax(200px, 320px);
+  align-items: center;
+  gap: 8px 24px;
+}
+.setting-row + .setting-row {
+  border-top: 1px solid var(--fd-border);
+  padding-top: 16px;
+  margin-top: 16px;
+}
+.setting-row > .ant-select {
+  width: 100%;
+}
+.setting-row > .ant-btn,
+.setting-row > .ant-switch {
+  justify-self: end;
+}
+.setting-row > .ant-typography-secondary {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  margin: 0;
+}
+.theme-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.about-details {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.about-details .ant-typography-secondary {
+  margin: 4px 0 0;
+  font-size: 12px;
+}
+.help-copy {
+  line-height: 1.8;
+}
+.help-copy ol {
+  padding-left: 22px;
+  margin: 0 0 16px;
+}
+.help-copy li + li {
+  margin-top: 12px;
+}
+.setup-step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 0;
+  border-top: 1px solid var(--fd-border);
+}
+.setup-step > div {
+  flex: 1;
+}
+.setup-step .ant-typography {
+  display: block;
+}
+.setup-step .ant-typography-secondary {
+  font-size: 12px;
+  margin-top: 4px;
+}
+.setup-step + .ant-alert {
+  margin-top: 8px;
+}
+html[data-input-modality="keyboard"] .channel-choice:focus-visible,
+html[data-input-modality="keyboard"] .fan-grid-scroll:focus-visible,
+html[data-input-modality="keyboard"] .curve-matrix-scroll:focus-visible {
+  outline: 2px solid var(--fd-focus);
+  outline-offset: -2px;
+}
+@media (max-width: 1180px) {
+  .configuration-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .channel-panel {
+    background: transparent;
+    border: 0;
+    overflow: visible;
+  }
+  .channel-panel-heading,
+  .channel-list {
+    display: none;
+  }
+  .channel-picker {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .channel-picker > .ant-select {
+    min-width: 180px;
+    flex: 1;
+  }
+  .compact-inclusion {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 720px) {
+  .profile-mode-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .profile-editor {
+    padding: 16px;
+  }
+  .hardware-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .configuration-toolbar > .ant-typography {
+    display: none;
+  }
+  .connection-status .connection-label {
+    display: none;
+  }
+  .configuration-footer {
+    flex-wrap: wrap;
+  }
+  .configuration-footer > .ant-space {
+    margin-left: auto;
+  }
+  .setting-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .setting-row > .ant-btn,
+  .setting-row > .ant-switch {
+    justify-self: start;
+  }
+}
+@media (max-width: 560px) {
+  .profile-parameters {
+    gap: 8px;
+  }
+}
+@media (pointer: coarse) {
+  .channel-choice {
+    min-height: 56px;
+  }
+}
+@media (forced-colors: active) {
+  .channel-panel,
+  .profile-editor,
+  .settings-section,
+  .main-content .ant-card {
+    border-color: CanvasText;
+  }
+}
+
+.fan-grid {
+  table-layout: fixed;
+}
+.fan-grid thead th:nth-child(2) {
+  width: 16%;
+}
+.fan-grid thead .fan-source {
+  width: 22%;
+}
+.fan-grid thead .number-cell {
+  width: 134px;
+}
+.fan-grid thead th:last-child {
+  width: 60px;
+}
+.fan-grid .fan-action {
+  text-align: right;
+}
+.fan-identification {
+  min-width: 0;
+  font-weight: 550;
+}
+.fan-identification > * {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fan-identification .compact-source {
+  display: none;
+  color: var(--fd-muted);
+  font-weight: 400;
+  font-size: 12px;
+}
+.fan-status {
+  color: var(--fd-success);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.fan-status[data-warning="true"] {
+  color: var(--fd-warning);
+}
+.fan-status::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: currentColor;
+}
+.target-output {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.target-track {
+  flex: 1;
+  height: 5px;
+  border-radius: 4px;
+  background: var(--fd-primary-bg);
+  overflow: hidden;
+}
+.target-track > span {
+  display: block;
+  height: 100%;
+  background: var(--fd-primary);
+  border-radius: inherit;
+}
+.channel-panel,
+.configuration-editor,
+.plan-review,
+.settings-section {
+  background: var(--fd-container);
+}
+.channel-list-row[data-selected="true"] .channel-name {
+  color: var(--fd-primary);
+  font-weight: 600;
+}
+.profile-heading h4.ant-typography,
+.configuration-feedback,
+.plan-review,
+.profile-details,
+.profile-heading {
+  overflow-wrap: anywhere;
+}
+.profile-heading h4.ant-typography {
+  min-width: 0;
+}
+.plan-review .ant-collapse-header-text {
+  min-width: 0;
+}
+.curve-matrix-scroll {
+  scroll-padding-inline-start: 78px;
+}
+.curve-matrix td[data-invalid="true"] {
+  background: color-mix(in srgb, var(--fd-danger) 10%, transparent);
+}
+.curve-matrix tbody input {
+  font-variant-numeric: tabular-nums;
+}
+.curve-feedback {
+  font-size: 12px;
+}
+.curve-canvas svg {
+  user-select: none;
+}
+.settings-section h4.ant-typography {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.settings-section h4 .lucide {
+  color: var(--fd-primary);
+}
+.settings-page {
+  width: 100%;
+}
+.launch-retry {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}
+.protection-alert .ant-alert-description {
+  max-height: 12vh;
+  overflow-y: auto;
+}
+@container (max-width: 870px) {
+  .temperature-panel {
+    padding-inline: 16px;
+  }
+  .mode-panel {
+    padding-inline: 16px;
+  }
+  .fan-grid th,
+  .fan-grid td {
+    padding-inline: 7px;
+  }
+  .fan-grid thead .number-cell {
+    width: 112px;
+  }
+}
+@container (max-width: 775px) {
+  .overview-board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mode-panel {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 10px 16px 12px;
+    gap: 6px 20px;
+  }
+  .mode-heading {
+    grid-column: 1;
+  }
+  .mode-summary {
+    grid-row: 1;
+    grid-column: 2;
+    gap: 14px;
+  }
+  .mode-choices {
+    grid-column: 1 / -1;
+  }
+  .mode-choices .ant-btn {
+    height: 40px;
+  }
+  .thermal-readings {
+    border-top: 1px solid var(--fd-border);
+    padding-block: 12px;
+  }
+  .temperature-panel:first-child {
+    border-left: 0;
+  }
+  .temperature-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+    align-items: center;
+    gap: 0 10px;
+  }
+  .temperature-label {
+    gap: 5px;
+  }
+  .temperature-label .lucide {
+    display: none;
+  }
+  .temperature-label .ant-typography {
+    margin-left: 0;
+  }
+  .stat-value-row {
+    grid-row: 1 / 3;
+    grid-column: 2;
+    margin: 0;
+  }
+  .stat-subtitle.ant-typography {
+    font-size: 12px;
+  }
+  .fan-workbench .ant-card-body,
+  .sensor-workbench .ant-card-body {
+    padding: 12px 16px;
+  }
+  .fan-grid .fan-source,
+  .fan-grid thead .fan-source {
+    width: 0;
+    visibility: hidden;
+    padding-inline: 0;
+    font-size: 0;
+    overflow: hidden;
+  }
+  .fan-grid thead th:nth-child(2) {
+    width: 19%;
+  }
+  .fan-identification .compact-source {
+    display: block;
+  }
+}
+@container (max-width: 575px) {
+  .mode-panel {
+    display: flex;
+    flex-direction: column;
+  }
+  .thermal-readings {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .temperature-panel {
+    border-left: none;
+  }
+  .fan-grid thead .number-cell {
+    width: 94px;
+  }
+  .fan-grid thead .number-cell:nth-child(4) {
+    width: 72px;
+  }
+  .fan-grid th,
+  .fan-grid td {
+    padding-inline: 4px;
+  }
+  .fan-grid thead th:last-child {
+    width: 50px;
+  }
+  .fan-grid .target-track {
+    display: none;
+  }
+  .target-output {
+    justify-content: flex-end;
+  }
+}
+@media (max-height: 750px) {
+  .main-content {
+    padding-block: 14px;
+    gap: 12px;
+  }
+  .configuration-workspace,
+  .configuration-page {
+    gap: 10px;
+  }
+  .configuration-footer {
+    padding-top: 10px;
+  }
+  .profile-editor {
+    padding: 12px 16px;
+    gap: 8px;
+  }
+  .profile-editor .ant-form-vertical {
+    gap: 8px;
+  }
+  .profile-editor .ant-form-item-label {
+    padding-bottom: 4px;
+  }
+  .curve-heading {
+    margin-bottom: 0;
+  }
+  .curve-canvas {
+    height: 126px;
+  }
+  .curve-figure {
+    gap: 0;
+  }
+  .curve-matrix td,
+  .curve-matrix thead th {
+    padding-block: 2px;
+  }
+  .workbench-heading {
+    margin-bottom: 6px;
+  }
+  .workbench-footer {
+    margin-top: 6px;
+  }
+  .settings-section {
+    padding: 16px 20px;
+  }
+  .setting-row + .setting-row {
+    margin-top: 10px;
+    padding-top: 10px;
+  }
+  .settings-section h4.ant-typography {
+    margin-bottom: 12px;
+  }
+  .settings-page {
+    gap: 12px;
+  }
+}
+
+.control-log {
+  background: var(--fd-container);
+  border: 1px solid var(--fd-border);
+  border-radius: 12px;
+}
+.control-log summary {
+  padding: 12px 18px;
+  cursor: pointer;
+  font-weight: 500;
+}
+.control-log ol {
+  max-height: 220px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0 18px 8px;
+  list-style: none;
+}
+.control-log li {
+  display: flex;
+  gap: 20px;
+  padding-block: 8px;
+  border-top: 1px solid var(--fd-border);
+  overflow-wrap: anywhere;
+}
+.control-log time {
+  flex-shrink: 0;
+  color: var(--fd-muted);
+  font-variant-numeric: tabular-nums;
+}
+.temperature-panel[data-group="hotspot"] {
+  --trend-color: var(--fd-primary);
+}
+.fan-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+.fan-heading h4.ant-typography {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.single-monitor {
+  display: grid;
+  grid-template-columns: minmax(168px, 26%) minmax(0, 1fr);
+  gap: 24px;
+  align-items: center;
+  border-block: 1px solid var(--fd-border);
+  padding: 24px 0;
+}
+.monitor-readings {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--fd-muted);
+}
+.monitor-rpm {
+  color: var(--fd-ink);
+  font-size: clamp(32px, 4cqw, 48px);
+  font-weight: 600;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 8px;
+}
+.monitor-rpm span,
+.monitor-heading span {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--fd-muted);
+}
+.monitor-target,
+.monitor-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+.monitor-heading {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.monitor-heading span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.monitor-target strong {
+  color: var(--fd-ink);
+  font-weight: 600;
+}
+.monitor-chart {
+  border-left: 1px solid var(--fd-border);
+  padding-inline: 24px 16px;
+  min-width: 0;
+}
+.monitor-plot {
+  height: clamp(120px, 19vh, 220px);
+  position: relative;
+  margin: 22px 0 8px 48px;
+  background: repeating-linear-gradient(to bottom, var(--fd-border) 0 1px, transparent 1px 25%);
+  border-bottom: 1px solid var(--fd-border);
+}
+.monitor-plot svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.rpm-point,
+.curve-point {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  background: var(--fd-container);
+  border: 2px solid var(--fd-primary);
+  border-radius: 50%;
+  transform: translate(-50%, 50%);
+}
+.rpm-point {
+  background: var(--fd-success);
+  border-color: var(--fd-success);
+  left: 100%;
+}
+.temperature-guide {
+  position: absolute;
+  inset-block: 0;
+  border-left: 1px dashed var(--fd-success);
+}
+.monitor-axis,
+.plot-top,
+.plot-base {
+  font-size: 12px;
+  color: var(--fd-muted);
+  font-variant-numeric: tabular-nums;
+}
+.monitor-axis {
+  display: flex;
+  justify-content: space-between;
+  margin-left: 48px;
+}
+.monitor-axis span {
+  width: 0;
+  display: flex;
+  justify-content: center;
+  white-space: nowrap;
+}
+.plot-top,
+.plot-base {
+  position: absolute;
+  right: calc(100% + 10px);
+  transform: translateY(-50%);
+}
+.plot-top {
+  top: 0;
+}
+.plot-base {
+  top: 100%;
+}
+@container (max-width: 775px) {
+  .single-monitor {
+    padding-block: 14px;
+    gap: 16px;
+  }
+  .monitor-chart {
+    padding-inline: 14px 16px;
+  }
+}
+@container (max-width: 545px) {
+  .single-monitor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .monitor-chart {
+    border-left: 0;
+  }
+}
+@media (max-height: 750px) {
+  .profile-editor > .ant-alert-warning {
+    padding-block: 3px;
+    font-size: 12px;
+  }
+  .profile-editor .curve-canvas {
+    height: 122px;
+  }
+  .workbench-footer {
+    margin-top: 2px;
+  }
+  .fan-grid .fan-group-row th {
+    height: 24px;
+    padding-block: 1px;
+  }
+  .fan-grid th,
+  .fan-grid td {
+    padding-block: 2px;
+  }
+}

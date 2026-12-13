@@ -8,7 +8,7 @@ Adjust supported CPU, case and GPU fans on Windows with temperature curves or fi
 
 [Download for Windows](https://github.com/icelemon233/FanController/releases/latest) · [Build from source](./docs/build.md)
 
-Windows 10/11 x64. The interface is in Simplified Chinese.
+Windows 10 version 1903 or later, or Windows 11, x64. The interface is in Simplified Chinese.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./docs/readme/overview-dark.png">
@@ -17,28 +17,21 @@ Windows 10/11 x64. The interface is in Simplified Chinese.
 
 *Demo mode with simulated hardware readings.*
 
-## Fan control
-
-- View temperatures, measured RPM and current output together.
-- Set temperature curves, fixed output, minimum output and response smoothing for each supported fan group.
-- Review the selected channels and their parameters before applying a plan.
-- Save your settings and restore prior fan settings when exiting normally.
-
 ## Get started
 
-1. Run the Windows installer and open **FanController**. The installer also checks for WebView2 and installs it if needed, which requires an internet connection.
-2. Open **配置与预览** (Configure and preview). Confirm the CPU and case fan roles against the actual wiring, then choose the fans and settings to apply.
-3. Click **预览应用内容** (Review changes), check the parameters, then choose **应用方案** (Apply plan).
+1. Open **FanController** and choose **安静** (Quiet), **自动** (Auto) or **冷却** (Cooling). These presets use recognized fans with valid readings and honor exclusions. Pumps and unidentified channels stay under their existing control.
+2. Select **调节** beside a fan to edit it, or **自定义方案** to review multiple channels together. Switching presets keeps your custom curves.
+3. Closing the window normally keeps control running in the tray. Right-click the tray icon to switch modes. Settings also offers an optional tray launch at sign-in.
 
-Editing and reviewing leave hardware settings intact. Startup does not take control of fans automatically. To exit, choose **恢复原设置并退出** (Restore prior settings and exit) in Settings or the tray menu.
+The last successfully applied session resumes by default. When upgrading without a prior startup preference, choose **应用已保存方案** once to restore a legacy custom plan. **恢复原设置** releases control and prevents an automatic restart. To close the app completely, choose **恢复原设置并退出** in Settings or the tray.
 
 ## Hardware requirements
 
-The app requires .NET Framework 4.8, WebView2 and a supported motherboard or GPU control interface. Motherboard access uses LibreHardwareMonitor and PawnIO. Choose **启用主板访问** (Enable motherboard access) and complete the driver installation and Windows authorization when requested.
+The hardware worker requires .NET Framework 4.8 and a supported motherboard or GPU control interface. Motherboard access uses LibreHardwareMonitor and PawnIO. Startup uses normal user permissions. Select **主板访问** to install the component if needed and request administrator access for this session.
 
 Available controls depend on the hardware and driver. Fans on one control interface share the same output. On systems with AMD and other GPUs, this release monitors AMD GPUs only. Dedicated USB fan controllers and Intel GPU fan control have not been validated.
 
-Fan-speed writes on physical hardware have not yet been validated. For controlled fans, high temperatures or missing required readings request maximum output. Normal exit attempts to restore prior settings and keeps the app open if restoration fails. A worker crash, driver failure or power loss can prevent restoration. Avoid running multiple controllers on the same fans.
+When the relevant device overheats or required readings disappear, the app requests maximum output for the affected fans. The sensor page records protection events, connection interruptions and driver overrides. Normal exit attempts to restore prior settings and keeps the app open if restoration fails. A worker crash, driver failure or power loss can prevent restoration. Avoid running multiple controllers on the same fans.
 
 The Windows package is unsigned. For curves, response times and setup details, see the [fan configuration guide (Chinese)](./docs/fan-configuration.md).
 

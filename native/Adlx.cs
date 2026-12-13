@@ -119,15 +119,13 @@ namespace CinnaFanCon
         }
     }
 
-    public sealed class AdlxFanPort : IControlPort,IDisposable
+    public sealed class AdlxFanPort : IControlPort,ICheckedPort,IDisposable
     {
         private IntPtr gpu,fan;
         private readonly IntPtr performance;
         private readonly string name,id;
         private AdlxBackend.IntRange speedRange;
-        private List<CurvePoint> original;
-        private byte? originalZeroRpm;
-        private List<CurvePoint> temperatures;
+        private readonly DriverCurve curve;
         public bool Controllable { get; private set; }
 
         internal AdlxFanPort(IntPtr gpuPtr,IntPtr fanPtr,IntPtr metrics,string device,int unique)
@@ -138,7 +136,10 @@ namespace CinnaFanCon
                 AdlxBackend.IntRange temperature;
                 AdlxBackend.Check(AdlxBackend.V<AdlxBackend.RangesFn>(fan,3)(fan,out speedRange,out temperature),"读取风扇范围");
                 // The SDK uses percentage. Refuse an unexpected range rather than treating RPM as duty.
-                Controllable=speedRange.Min>=0 && speedRange.Max<=100 && speedRange.Max>speedRange.Min;
+                Controllable=speedRange.Min>=0 && speedRange.Max<=100 && speedRange.Max>speedRange.Min &&
+                    speedRange.Step>=0 && speedRange.Step<=100 && temperature.Step>=0 && temperature.Step<=150 &&
+                    temperature.Min>=0 && temperature.Max>temperature.Min && temperature.Max<=150;
+                if(Controllable)curve=new DriverCurve(speedRange,temperature,ReadStates,SetStates,ReadZero,SetZero);
             }
         }
         public string Id { get { return id; } }
@@ -204,45 +205,29 @@ namespace CinnaFanCon
             finally { AdlxBackend.Release(ref list); }
         }
 
-        public void Write(double value)
+        private byte? ReadZero()
         {
-            if(!Controllable) throw new InvalidOperationException("此显卡未提供风扇调速接口。");
-            if(original==null)
-            {
-                var saved=ReadStates();
-                byte supported;
-                AdlxBackend.Check(AdlxBackend.V<AdlxBackend.GetBool>(fan,8)(fan,out supported),"检查零转速功能");
-                byte? savedZero=null;
-                if(supported!=0)
-                {
-                    byte state;
-                    AdlxBackend.Check(AdlxBackend.V<AdlxBackend.GetBool>(fan,9)(fan,out state),"保存零转速状态");
-                    savedZero=state;
-                }
-                original=saved; originalZeroRpm=savedZero; temperatures=saved;
-                if(savedZero.HasValue)
-                    AdlxBackend.Check(AdlxBackend.V<AdlxBackend.SetBool>(fan,10)(fan,0),"切换显卡风扇控制");
-            }
-            int step=Math.Max(1,speedRange.Step);
-            int duty=(int)Numbers.Clamp(speedRange.Min+Math.Round((value-speedRange.Min)/step)*step,speedRange.Min,speedRange.Max);
-            var flat=new List<CurvePoint>();
-            foreach(var point in temperatures) flat.Add(new CurvePoint(point.Temperature,duty));
-            SetStates(flat);
+            byte supported;
+            AdlxBackend.Check(AdlxBackend.V<AdlxBackend.GetBool>(fan,8)(fan,out supported),"检查零转速功能");
+            if(supported==0)return null;
+            byte state;
+            AdlxBackend.Check(AdlxBackend.V<AdlxBackend.GetBool>(fan,9)(fan,out state),"读取零转速状态");
+            return state;
         }
 
-        public void Restore()
+        private void SetZero(byte state)
         {
-            if(original==null) return;
-            Exception failure=null;
-            try { SetStates(original); } catch(Exception e) { failure=e; }
-            try
-            {
-                if(originalZeroRpm.HasValue) AdlxBackend.Check(AdlxBackend.V<AdlxBackend.SetBool>(fan,10)(fan,originalZeroRpm.Value),"恢复零转速状态");
-            }
-            catch(Exception e) { failure=failure==null?e:new AggregateException(failure,e); }
-            if(failure!=null) throw failure;
-            original=null; originalZeroRpm=null; temperatures=null;
+            AdlxBackend.Check(AdlxBackend.V<AdlxBackend.SetBool>(fan,10)(fan,state),"切换零转速状态");
         }
+
+        public void Write(double value)
+        {
+            if(!Controllable)throw new InvalidOperationException("此显卡未提供风扇调速接口。");
+            curve.Write(value);
+        }
+
+        public bool NeedsRefresh(DateTime now,bool changingTarget) { return curve!=null && curve.NeedsRefresh(now,changingTarget); }
+        public void Restore() { if(curve!=null)curve.Restore(); }
 
         public void Poll(List<SensorReading> readings,DateTime now)
         {
@@ -255,7 +240,7 @@ namespace CinnaFanCon
                     readings.Add(new SensorReading { Id=id+"/temperature",Name="GPU 核心",Device=name,Group="GPU",Kind="Temperature",Value=t,Time=now });
                 if(AdlxBackend.V<AdlxBackend.GetDouble>(metric,8)(metric,out t)==0 && Numbers.Finite(t))
                     readings.Add(new SensorReading { Id=id+"/hotspot",Name="GPU 热点",Device=name,Group="GPU",Kind="Temperature",Value=t,Time=now });
-                if(AdlxBackend.V<AdlxBackend.GetInt>(metric,11)(metric,out rpm)==0)
+                if(AdlxBackend.V<AdlxBackend.GetInt>(metric,11)(metric,out rpm)==0 && rpm>=0)
                     readings.Add(new SensorReading { Id=DefaultRpmId,Name="显卡风扇",Device=name,Group="GPU",Kind="Fan",Value=rpm,Time=now });
             }
             finally { AdlxBackend.Release(ref metric); }

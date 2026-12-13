@@ -27,7 +27,7 @@ namespace CinnaFanCon
         public bool Connected {get{return connected&&!HasExited&&!disposed;}}
         public event Action<WireMessage> Received;
 
-        public void Start(bool elevated,bool demo)
+        public void Start(bool elevated,bool demo,string demoDirectory=null)
         {
             Elevated=elevated;
             string name="cinna-fanCon-"+Guid.NewGuid().ToString("N");
@@ -43,6 +43,8 @@ namespace CinnaFanCon
                 var info=new ProcessStartInfo(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"FanController.Worker.exe"),args)
                 {UseShellExecute=elevated,WorkingDirectory=AppDomain.CurrentDomain.BaseDirectory,WindowStyle=ProcessWindowStyle.Hidden};
                 if(elevated)info.Verb="runas";else info.CreateNoWindow=true;
+                if(demo && !elevated && !String.IsNullOrEmpty(demoDirectory))
+                    info.EnvironmentVariables["FANCONTROLLER_QA_DIRECTORY"]=demoDirectory;
                 try
                 {
                     process=Process.Start(info);

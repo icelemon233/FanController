@@ -6,9 +6,9 @@
 /work/
 /.taste-skill/
 node_modules/
-frontend/dist/
-frontend/dist-demo/
-frontend/*.tsbuildinfo
+dist/
+dist-demo/
+*.tsbuildinfo
 .vs/
 bin/
 obj/
@@ -33,3 +33,11 @@ webview-*/
 .DS_Store
 Thumbs.db
 .idea/
+.packaging/
+installers/
+
+native/publish/
+.runtime/
+.local/
+desktop/win32/*.node
+desktop/win32/window-frame-build.json

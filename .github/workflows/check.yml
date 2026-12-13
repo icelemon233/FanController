@@ -3,9 +3,9 @@ name: Frontend and Windows checks
 on:
   push:
     branches: [main]
-    paths: ["frontend/**", "native/**", "installer/**", "scripts/**", "version.json", ".github/workflows/check.yml"]
+    paths: ["src/**", "desktop/**", "tests/**", "package.json", "pnpm-lock.yaml", "vite.config.ts", "tsconfig.json", "biome.json", "public/**", "native/**", "installer/**", "scripts/**", "version.json", ".github/workflows/check.yml"]
   pull_request:
-    paths: ["frontend/**", "native/**", "installer/**", "scripts/**", "version.json", ".github/workflows/check.yml"]
+    paths: ["src/**", "desktop/**", "tests/**", "package.json", "pnpm-lock.yaml", "vite.config.ts", "tsconfig.json", "biome.json", "public/**", "native/**", "installer/**", "scripts/**", "version.json", ".github/workflows/check.yml"]
   workflow_dispatch:
 
 permissions:
@@ -27,10 +27,10 @@ jobs:
         with:
           node-version: 24.19.0
       - run: npm install --global --ignore-scripts pnpm@11.25.0
-      - run: pnpm --dir frontend install --frozen-lockfile --ignore-scripts
-      - run: pnpm --dir frontend check
-      - run: pnpm --dir frontend build
-      - run: pnpm --dir frontend build:demo
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm check
+      - run: pnpm build
+      - run: pnpm build:demo
   windows-core:
     runs-on: windows-latest
     timeout-minutes: 20
@@ -42,6 +42,7 @@ jobs:
         with:
           node-version: 24.19.0
       - run: npm install --global --ignore-scripts pnpm@11.25.0
+      - run: pnpm install --frozen-lockfile
       - run: ./scripts/build.ps1
         shell: pwsh
       - run: ./scripts/test.ps1
@@ -50,11 +51,11 @@ jobs:
         run: ./scripts/test-worker-connection.ps1
         shell: pwsh
       - name: Build Windows installer
-        run: ./scripts/build-installer.ps1
+        run: |
+          ./scripts/build-installer.ps1 -PackageOnly
         shell: pwsh
       - name: Test update shutdown
         run: |
-          ./scripts/ensure-ci-webview.ps1
           foreach ($scenario in @('Ready','Refuse','WrongPath','Silent','Idle')) {
             ./scripts/test-installer-update.ps1 -Scenario $scenario
           }
@@ -68,5 +69,5 @@ jobs:
         run: ./scripts/test-installer.ps1
         shell: pwsh
       - name: Test custom native interface and upgrade recovery
-        run: ./installer/inno/test-custom.ps1 -PayloadDirectory artifacts/app -Version ((Get-Content version.json -Raw | ConvertFrom-Json).version)
+        run: ./installer/inno/test-custom.ps1 -PayloadDirectory ((Get-Content .packaging/state.json -Raw | ConvertFrom-Json -AsHashtable).targets['windows/x64/stable'].current.payload) -Version ((Get-Content version.json -Raw | ConvertFrom-Json).version)
         shell: pwsh

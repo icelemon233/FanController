@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "name": "FanController",
+  "kind": "fan",
+  "versionFile": "version.json",
+  "payload": ".packaging/payload/{version}",
+  "executable": "FanController.exe",
+  "dataContractFiles": [
+    "native/Core.cs"
+  ],
+  "legacyDeliveryRoots": [
+    "dist"
+  ],
+  "frontendInputs": [
+    "src",
+    "desktop",
+    "public",
+    "index.html",
+    "vite.config.ts",
+    "tsconfig.json",
+    "package.json",
+    "pnpm-lock.yaml",
+    "version.json",
+    "scripts/cinna-build-inputs.mjs",
+    "scripts/cinna-product.json"
+  ],
+  "nativeInputs": [
+    "native",
+    "version.json",
+    "scripts/build-native.ps1",
+    "scripts/dependencies.json",
+    "scripts/restore-dependencies.ps1",
+    "scripts/cinna-build-inputs.mjs",
+    "scripts/cinna-product.json"
+  ],
+  "buildExcludes": [
+    "native/bin",
+    "native/obj",
+    "native/publish",
+    "desktop/win32/window-frame.node",
+    "desktop/win32/window-frame-build.json"
+  ]
+}

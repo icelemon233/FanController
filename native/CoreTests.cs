@@ -57,6 +57,12 @@ namespace CinnaFanCon
             readings=Readings(t,0,54);Assert(!TemperatureSources.Resolve("group/cpu",readings,t).HasValue,"invalid zero CPU temperature rejected");
             readings=Readings(t,48,54);Assert(!TemperatureSources.Resolve("group/cpu",readings,t.AddSeconds(4)).HasValue,"stale source rejected");
             passed.Add("Sensor freshness, zero reading rejection, incomplete mixed source");
+            readings=Readings(t,40,99);
+            readings.Last().Id="adlx/one/fan/temperature";
+            var otherGpu=TemperatureSources.ForPort("adlx/two/fan",readings);
+            Assert(!TemperatureSources.Resolve("group/gpu",otherGpu,t).HasValue,"another GPU cannot substitute for a missing sensor");
+            Assert(TemperatureSources.Alarm(otherGpu,t,"GPU","GPU","group/gpu")==null,"another GPU cannot trigger unrelated protection");
+            passed.Add("Independent ADLX adapter temperature and alarm scope");
             var port=new Port();var session=new ControlSession(port);
             session.Tick(Readings(t,48,54),t);Assert(port.Writes.Count==0 && port.Restores==0,"startup performs no writes or resets");
             session.Apply(profile);session.Tick(Readings(t,60,54),t);Assert(port.Writes.Last()==55 && session.Owned,"curve application");
@@ -70,7 +76,22 @@ namespace CinnaFanCon
             session.Release();
             profile.Mode=FanMode.Manual;profile.Manual=45;
             session.Apply(profile);session.Tick(Readings(t,95,54),t);Assert(port.Writes.Last()==100,"manual overheat protection");
-            session.Release();passed.Add("Missing sensor and manual-mode thermal protection");
+            for(int i=1;i<=5;i++) session.Tick(Readings(t.AddSeconds(i),95,54),t.AddSeconds(i));
+            session.Tick(Readings(t.AddSeconds(6),50,54),t.AddSeconds(6));
+            Assert(port.Writes.Last()==97,"a long stable alarm cannot bank a larger drop for the first normal sample");
+            for(int i=1;i<=4;i++){
+                var stamp=t.AddMilliseconds(6000+i*100);
+                session.Tick(Readings(stamp,50,54),stamp);
+            }
+            Assert(port.Writes.Last()==96,"fractional drops continue through subsecond polling");
+            session.Tick(Readings(t.AddSeconds(60),50,54),t.AddSeconds(60));
+            Assert(port.Writes.Last()==93,"a long gap does not allow a sudden output drop");
+            session.Tick(new List<SensorReading>(),t.AddSeconds(61));
+            Assert(port.Writes.Last()==100,"temperature loss still overrides the downward ramp");
+            session.Tick(new List<SensorReading>(),t.AddSeconds(66));
+            session.Tick(Readings(t.AddSeconds(67),50,54),t.AddSeconds(67));
+            Assert(port.Writes.Last()==97,"sensor recovery descends by at most three points");
+            session.Release();passed.Add("Missing sensor, manual-mode thermal protection, bounded recovery and subsecond control");
             var smooth=new FanProfile {Id="fake",Role="CPU",Mode=FanMode.Curve,Source="group/cpu",Minimum=30,RiseSeconds=3,FallSeconds=20,
                 Points=new List<CurvePoint>{new CurvePoint(30,40),new CurvePoint(50,40),new CurvePoint(65,55),new CurvePoint(75,75),new CurvePoint(85,100)}};
             port=new Port();session=new ControlSession(port);session.Apply(smooth);session.Tick(Readings(t,40,54),t);
@@ -92,6 +113,7 @@ namespace CinnaFanCon
             try { session.Release();Assert(false,"restore failure must throw"); } catch(InvalidOperationException) { }
             Assert(session.Owned,"failed restore preserves ownership");port.FailRestore=false;session.Release();Assert(!session.Owned && port.Restores==2,"restoration can be retried");
             passed.Add("Partial write rollback and failed restoration retry");
+            passed.Add(RecoveryTests.Run().Trim());
             return "PASS: "+passed.Count+" test groups\r\n\r\n"+String.Join("\r\n",passed.Select(s=>"PASS  "+s))+"\r\n\r\nAll tests use fake ports; no hardware writes.\r\n";
         }
     }

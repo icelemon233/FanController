@@ -1,0 +1,579 @@
+* {
+  box-sizing: border-box;
+}
+html,
+body,
+#root,
+.ant-app {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+body {
+  font-family: var(--fd-font-family);
+  color: var(--fd-ink);
+  background: var(--fd-layout);
+  -webkit-font-smoothing: antialiased;
+}
+button {
+  touch-action: manipulation;
+}
+.ant-btn .anticon {
+  font-size: 18px;
+}
+.lucide {
+  width: var(--shell-icon-size);
+  height: var(--shell-icon-size);
+  stroke-width: var(--shell-icon-stroke);
+  flex-shrink: 0;
+}
+::selection {
+  background: var(--fd-selection);
+  color: var(--fd-selection-ink);
+}
+.app-layout {
+  height: 100%;
+  min-width: 0;
+  flex-direction: column;
+}
+.app-body {
+  position: relative;
+  min-height: 0;
+  flex: 1;
+  background: var(--fd-layout);
+  border-top: 1px solid var(--fd-border);
+}
+.sidebar-rail.ant-layout-sider {
+  position: relative;
+  z-index: 20;
+  background: var(--fd-nav-bg);
+  transition: none;
+}
+.sidebar-rail .ant-layout-sider-children {
+  position: relative;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+.app-sidebar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--shell-sidebar-collapsed);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--fd-nav-bg);
+  box-shadow: inset -1px 0 var(--fd-border);
+  padding-bottom: var(--shell-footer-inset);
+}
+.app-sidebar[data-expanded="true"] {
+  width: var(--shell-sidebar-expanded);
+}
+.app-sidebar[data-floating="true"] {
+  box-shadow:
+    inset -1px 0 var(--fd-border),
+    8px 0 24px rgb(0 0 0 / 0.12);
+}
+.navigation-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--shell-nav-gap);
+  padding: var(--shell-nav-top) var(--shell-nav-inset) 0;
+}
+.navigation-item.ant-btn {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  width: 100%;
+  height: var(--shell-nav-row);
+  min-height: var(--shell-nav-row);
+  padding: 0;
+  gap: 0;
+  border: 0;
+  border-radius: var(--fd-radius-control);
+  color: var(--fd-nav-muted);
+  background: transparent;
+  font-size: 14px;
+  font-weight: 400;
+  text-align: left;
+  white-space: nowrap;
+  box-shadow: none;
+  transition: none;
+  animation: none;
+}
+/* Sidebar feedback is immediate; these states also override Ant text-button defaults. */
+:is(.navigation-item, .sidebar-pin).ant-btn:not(:disabled):not(.ant-btn-disabled):is(
+  :hover,
+  :active
+) {
+  /* Ant's state border otherwise shifts the icon and text inside an unchanged button box. */
+  border-width: 0;
+}
+.navigation-item.ant-btn:not(:disabled):not(.ant-btn-disabled):active {
+  color: var(--fd-nav-muted);
+  background: transparent;
+}
+.navigation-item.ant-btn:not(:disabled):not(.ant-btn-disabled):hover {
+  color: var(--fd-nav-ink);
+  background: var(--fd-nav-hover);
+}
+.navigation-item.ant-btn:not(:disabled):not(.ant-btn-disabled)[aria-current="page"] {
+  color: var(--fd-nav-selected-ink);
+  background: var(--fd-nav-selected);
+}
+.navigation-icon {
+  display: grid;
+  place-items: center;
+  width: var(--shell-icon-column);
+  height: var(--shell-nav-row);
+  flex: 0 0 var(--shell-icon-column);
+}
+.navigation-label {
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+.app-sidebar[data-expanded="false"] .navigation-label {
+  display: none;
+}
+.navigation-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: var(--shell-nav-gap);
+  margin-top: auto;
+  padding-top: 24px;
+}
+.navigation-help {
+  margin: 0 var(--shell-footer-inset);
+}
+.sidebar-footer {
+  display: flex;
+  align-items: center;
+  gap: var(--shell-footer-gap);
+  height: var(--shell-footer-height);
+  margin: 0 var(--shell-footer-inset);
+}
+.sidebar-footer .navigation-item {
+  width: var(--shell-settings-width);
+  flex: 0 0 var(--shell-settings-width);
+}
+.app-sidebar[data-expanded="false"] .sidebar-footer .navigation-item {
+  width: var(--shell-settings-collapsed);
+  flex-basis: var(--shell-settings-collapsed);
+}
+.sidebar-pin.ant-btn {
+  display: grid;
+  place-items: center;
+  width: var(--shell-pin-size);
+  min-width: var(--shell-pin-size);
+  height: var(--shell-pin-size);
+  padding: 0;
+  border: 0;
+  border-radius: var(--fd-radius-control);
+  color: var(--fd-nav-muted);
+  background: transparent;
+  transition: none;
+  animation: none;
+}
+.sidebar-pin.ant-btn:not(:disabled):not(.ant-btn-disabled):active {
+  color: var(--fd-nav-muted);
+  background: transparent;
+}
+.sidebar-pin.ant-btn:not(:disabled):not(.ant-btn-disabled):hover {
+  color: var(--fd-nav-ink);
+  background: var(--fd-nav-hover);
+}
+[data-window-drag] {
+  user-select: none;
+  touch-action: none;
+  -webkit-app-region: drag;
+}
+[data-window-drag] button,
+[data-window-drag] a,
+[data-window-drag] input,
+[data-window-drag] [role="button"] {
+  -webkit-app-region: no-drag;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--shell-title-gap);
+  min-width: 0;
+}
+.brand-image {
+  display: block;
+  width: var(--shell-title-icon-size);
+  height: var(--shell-title-icon-size);
+  flex-shrink: 0;
+  object-fit: contain;
+  pointer-events: none;
+}
+.brand-name.ant-typography {
+  color: var(--fd-nav-ink);
+  font-size: 14px;
+  font-weight: 400;
+  display: block;
+  line-height: 1;
+  white-space: nowrap;
+}
+.app-header {
+  height: var(--shell-titlebar-height);
+  padding: 0 0 0 var(--shell-title-left);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  line-height: normal;
+  flex-shrink: 0;
+  background: var(--fd-nav-bg);
+}
+.app-header .ant-typography {
+  font-size: 12px;
+}
+.app-header .brand-name {
+  font-size: 14px;
+}
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 100%;
+}
+.header-actions .ant-tag {
+  margin: 0;
+}
+.header-actions:not(:has(.window-actions)) {
+  padding-right: 16px;
+}
+.window-actions {
+  height: 100%;
+}
+.window-actions .ant-btn {
+  display: grid;
+  place-items: center;
+  width: var(--shell-caption-width);
+  height: var(--shell-caption-height);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+}
+.window-glyph {
+  display: block;
+  position: relative;
+  width: var(--shell-caption-glyph);
+  height: var(--shell-caption-glyph);
+}
+.window-glyph-minimize::before {
+  content: "";
+  position: absolute;
+  inset: 50% 0 auto;
+  border-top: var(--shell-caption-stroke) solid currentColor;
+}
+.window-glyph-maximize {
+  border: var(--shell-caption-stroke) solid currentColor;
+}
+.window-glyph-restore::before,
+.window-glyph-restore::after {
+  content: "";
+  position: absolute;
+  width: calc(var(--shell-caption-glyph) - 2px);
+  height: calc(var(--shell-caption-glyph) - 2px);
+  border: var(--shell-caption-stroke) solid currentColor;
+  background: var(--caption-glyph-surface, var(--fd-nav-bg));
+}
+.window-glyph-restore::before {
+  top: 0;
+  right: 0;
+}
+.window-glyph-restore::after {
+  bottom: 0;
+  left: 0;
+}
+.window-actions .ant-btn:hover,
+.window-actions .ant-btn.caption-native-hover {
+  --caption-glyph-surface: var(--fd-nav-hover);
+  background: var(--fd-nav-hover);
+}
+.window-glyph-close::before,
+.window-glyph-close::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 13px;
+  height: var(--shell-caption-stroke);
+  background: currentColor;
+}
+.window-glyph-close::before {
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+.window-glyph-close::after {
+  transform: translate(-50%, -50%) rotate(-45deg);
+}
+.window-close:hover,
+.window-close.caption-native-hover {
+  color: var(--fd-on-close) !important;
+  background: var(--fd-window-close) !important;
+}
+.main-area {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.content-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: 0 0 var(--shell-toolbar-height);
+  height: var(--shell-toolbar-height);
+  gap: 12px;
+  padding: 0 var(--shell-toolbar-padding);
+  background: var(--fd-container);
+  box-shadow: inset 0 -1px var(--fd-border);
+}
+.toolbar-leading,
+.toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.toolbar-leading h2.ant-typography {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.toolbar-actions .ant-tag {
+  margin: 0;
+}
+.connection-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--shell-status-gap);
+  color: var(--fd-muted);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.status-dot {
+  width: var(--shell-status-dot);
+  height: var(--shell-status-dot);
+  flex: 0 0 var(--shell-status-dot);
+  border-radius: 50%;
+  background: var(--fd-muted);
+}
+.connection-status[data-status="ready"] .status-dot {
+  background: var(--fd-success);
+}
+.connection-status[data-status="failed"] .status-dot {
+  background: var(--fd-danger);
+}
+.navigation-drawer-trigger.ant-btn {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+}
+.navigation-drawer .ant-drawer-body {
+  display: flex;
+  flex-direction: column;
+  padding: 0 0 var(--shell-footer-inset) !important;
+  background: var(--fd-nav-bg);
+}
+.navigation-drawer .ant-drawer-content-wrapper {
+  box-shadow: none;
+}
+.main-scroll {
+  flex: 1;
+  overflow: auto;
+  min-height: 0;
+  min-width: 0;
+  scrollbar-gutter: stable;
+}
+.main-content {
+  container-type: inline-size;
+  width: 100%;
+  max-width: 1640px;
+  margin: 0 auto;
+  padding: var(--shell-page-padding);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-section);
+}
+.main-content .ant-card {
+  border: 1px solid var(--fd-panel-border);
+}
+.setup-alert .ant-alert-content {
+  min-width: 0;
+}
+.setup-alert .ant-alert-actions {
+  margin-inline-start: 16px;
+}
+.ant-form-vertical {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-fields);
+}
+.ant-form-item-extra:not(:empty),
+.ant-form-item-explain:not(:empty) {
+  margin-top: var(--space-field-feedback);
+}
+.ant-checkbox-wrapper > span:not(.ant-checkbox),
+.ant-radio-wrapper > span:not(.ant-radio) {
+  padding-inline: var(--space-choice-label) 0;
+}
+div.ant-typography {
+  margin-bottom: var(--space-paragraph);
+}
+.ant-flex > div.ant-typography,
+.ant-form-vertical > div.ant-typography,
+.ant-typography:last-child {
+  margin-bottom: 0;
+}
+.ant-modal-footer > .ant-btn + .ant-btn,
+.ant-modal-confirm-btns > .ant-btn + .ant-btn {
+  margin-inline-start: var(--space-actions);
+}
+.ant-modal .ant-modal-container {
+  padding: var(--space-panel);
+}
+.ant-modal .ant-modal-header {
+  margin-bottom: var(--space-header-body);
+}
+.ant-modal .ant-modal-footer,
+.ant-modal .ant-modal-confirm-btns {
+  margin-top: var(--space-footer);
+}
+.ant-drawer-body .ant-form-item-label > label {
+  font-size: 14px;
+}
+.ant-btn:focus-visible {
+  outline: 2px solid var(--fd-focus);
+  outline-offset: 2px;
+}
+.navigation-item.ant-btn:focus-visible,
+.sidebar-pin.ant-btn:focus-visible {
+  outline: 2px solid var(--fd-focus);
+  outline-offset: -2px;
+}
+/* Chromium can retain :focus-visible after a pointer clicks the same focused
+   button. Keep real focus; only the keyboard hint follows input modality. */
+html[data-input-modality="pointer"] .ant-btn:focus-visible {
+  outline: none;
+}
+.window-actions .ant-btn:focus-visible {
+  outline-offset: -2px;
+}
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--fd-muted, #53677f) 65%, transparent);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  border-radius: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+.ant-select-item-option-content {
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+}
+/* Select states use the same geometry and color roles as the other desktop hosts. */
+.ant-select.ant-select-single.ant-select-open
+.ant-select-content-has-value:not(.ant-select-content-has-search-value) {
+  opacity: 1;
+}
+.ant-select.ant-select-outlined:not(.ant-select-disabled) {
+  transition: border-color 120ms;
+}
+html[data-input-modality="pointer"]
+  .ant-select.ant-select-outlined.ant-select-focused:not(.ant-select-open):not(:hover):not(
+    .ant-select-status-error
+  ):not(.ant-select-status-warning) {
+  border-color: var(--fd-control-border);
+}
+html[data-input-modality="keyboard"]
+  .ant-select.ant-select-focused:not(.ant-select-open):has(input:focus-visible) {
+  outline: 2px solid var(--fd-focus);
+  outline-offset: -2px;
+}
+.ant-select-dropdown.ant-select-dropdown {
+  border: 1px solid var(--fd-border);
+  box-shadow: var(--fd-popup-shadow);
+}
+.ant-select-dropdown .ant-select-item-option {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 18px;
+  align-items: center;
+  column-gap: 8px;
+  border-radius: 8px;
+  transition: none;
+}
+.ant-select-dropdown .ant-select-item-option-content {
+  grid-column: 1;
+}
+.ant-select-dropdown .ant-select-item-option-state {
+  grid-column: 2;
+  width: 18px;
+  height: 18px;
+}
+html[data-input-modality="pointer"]
+  .ant-select-dropdown
+  .ant-select-item-option-active:not(.ant-select-item-option-selected):not(:hover) {
+  background: transparent;
+}
+html[data-input-modality="keyboard"] .ant-select-dropdown .ant-select-item-option-active {
+  outline: 2px solid var(--fd-focus);
+  outline-offset: -2px;
+}
+.ant-table-cell,
+.ant-alert-description {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 560px) {
+  .header-actions {
+    gap: 8px;
+  }
+  .header-actions .ant-tag {
+    font-size: 12px;
+  }
+}
+@media (pointer: coarse) {
+  .navigation-item.ant-btn,
+  .main-content .ant-btn {
+    min-height: 44px;
+  }
+}
+@media (max-width: 480px) {
+  .content-toolbar {
+    padding-inline: 16px;
+  }
+  .main-content {
+    padding: 16px;
+  }
+}
+@media (forced-colors: active) {
+  .ant-btn,
+  .ant-select,
+  .ant-menu-item-selected {
+    border: 1px solid ButtonText;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    /* Popup alignment measures after setting its position synchronously. */
+    transition-duration: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}

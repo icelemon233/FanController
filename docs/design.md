@@ -1,5 +1,21 @@
 # Interface design
 
+## Monitoring and configuration workspace — 2026-11-06
+
+The approved redesign keeps monitoring and adjustment equally accessible. Ordinary modules share the warm workspace background and use a thin visible outline (`#CEC8BD` light / `#50565D` dark). Removing a fill must not also remove the grouping boundary while leaving large card padding behind. Controls and semantic selection/status surfaces retain their own colors.
+
+The overview has three compact status panels followed by individual fan rows grouped by device. Each row opens that fan's editor directly; actual applied parameters can be expanded in place. Counts describe detected and currently owned channels, not recommendation eligibility. A separate sensor page contains hardware names, searchable readings and detection notices. Settings use bordered sections with aligned fields; help and motherboard authorization use short centered dialogs.
+
+Single-fan and batch flows share a full-page editor. Single-fan application submits one profile only. Batch configuration retains inclusion checkboxes, a frozen exact review and an explicit application step. Names, roles, RPM mapping, exclusions, minima, response times, saved profiles and stable channel IDs are preserved. Dirty navigation, fan switching, native exit and maintenance requests are guarded; failed persistence retains the draft.
+
+The curve and its numeric inputs remain visible together: a full-width chart above a two-row node matrix. The matrix handles the existing 2–12 nodes without changing their identity, supports its own horizontal scroll and highlights the focused node. Narrow windows replace the channel list with a selector. The editor scrolls independently inside a stable border, and application controls remain in its footer. UI rendering checks cover both themes, 1280×860 and the 920×660 minimum viewport; native smoke uses simulated hardware.
+
+## Content backgrounds — 2026-11-05
+
+Ordinary content modules use transparent backgrounds so the parent workspace remains continuous. Group content with the existing spacing, alignment, headings and necessary dividers; do not add white or tinted card surfaces for decoration. Apply the same rule in both themes and to nested content in drawers.
+
+`frontend/src/app/theme.ts` sets shared Card, Table and Collapse backgrounds, including table headers and collapse content. `frontend/src/styles/app.css` clears the table body surface while preserving the opaque token used to derive table hover and popup colors. The overview temperature readings, control summary, active fan table, device rows, fan settings and sensor details follow this rule. Controls, selected items, alerts and floating layers retain their semantic backgrounds and readable contrast. Check the rendered defaults, expanded content, loading and hover states so component-library styles cannot reintroduce a filled module.
+
 ## Shared UI and window behavior — 2026-10-24
 
 React and Ant Design remain the UI foundation. `frontend/src/app/theme.ts` maps the Cinna semantic palette to Ant Design and CSS variables: warm workspace, neutral panels, cyan primary actions and separate success, warning and error states. Controls use 36 px desktop density, 8 px control corners and 12 px panel corners. System fonts and tabular monitoring numbers are retained.

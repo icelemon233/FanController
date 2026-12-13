@@ -1,0 +1,16 @@
+# Workspace redesign validation — 2026-11-06
+
+Version 1.1.0 implements the layout confirmed through the design interview and image proposals: bordered modules on the existing workspace background, grouped individual fan rows, separate single/batch entry points into a shared full-page editor, simultaneous curve and numerical editing, a sensor page, aligned settings, and short help/authorization dialogs. The maintained rules are in `docs/design.md` and the Cinna shared UI/Windows theme references.
+
+## Checks
+
+- `scripts/deliver.ps1` completed the frontend, native and installer builds. Type checking, lint, formatting and all 50 frontend tests passed, along with 16 shared delivery/release-policy tests.
+- Browser verification covered light/dark themes at 1280×860 and 1280×720, plus the 920×660 minimum viewport. The curve and node matrix remained fully visible while editing at minimum size; the footer remained visible and the page did not overflow horizontally.
+- Numeric edits and pointer dragging updated the same draft in both directions. Invalid node ordering disabled submission. Cancelled navigation, scope changes and channel changes retained drafts. Batch review showed the exact values; single-channel application left other channels' parameters unchanged. Exclusion feedback, sensor search, settings and help were checked. Browser warning/error capture was empty.
+- Existing 12-node curves remain intact in the editor preparation tests. A separate geometry test verifies that the displayed line stays at minimum output until the actual interpolated segment crosses that floor; endpoint output is shown through the graph's full temperature range.
+- Both the packaged and actually installed executables passed core/planner tests and the WebView2 smoke flow with simulated ports. That flow covers navigation/exit guards, numerical curve linkage, reviewed application, exclusion, restoration, both themes, loading/empty/error/long-name states, the new authorization dialog and tray lifecycle. It performs no physical fan writes. The native environment reported 192 DPI; other physical DPI settings were not tested.
+- Real 1.0.8 → 1.1.0 → 1.0.8 serializers preserved synthetic profile data. The daily installation was replaced only after normal shutdown and this compatibility proof. Actual installed files, version and installer hash matched the delivery; the previous normal-window state was restored.
+
+The daily elevation prompt ended without confirmed motherboard access. The installed 1.1.0 window was read back: the service was connected and GPU readings were present, while CPU/mainboard access still requested authorization. This remaining Windows permission step is separate from the completed installation and simulated checks. No permission dialog was accepted automatically.
+
+The current installer is `installers/FanController-1.1.0-windows-x64-setup.exe`; 1.0.8 is retained as the recovery baseline. Delivery records are in `.packaging/records/1.1.0-4a268497-e08f-4ab1-92e4-7c75576e628b/`. Browser/native screenshots and compact check results are retained under ignored `work/ui-qa/redesign-20261106/`. Installer transaction behavior was unchanged; its full isolated scenario matrix was not rerun for this UI refactor.

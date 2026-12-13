@@ -2,8 +2,8 @@ $ErrorActionPreference='Stop'
 Add-Type -AssemblyName System.Drawing
 $fanRoot=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $fanSource=Join-Path $fanRoot 'docs\brand\cinna-app-icon.png'
-$fanNativeFolder=Join-Path $fanRoot 'native\assets'
-$fanWebFolder=Join-Path $fanRoot 'frontend\src\assets'
+$fanNativeFolder=Join-Path $fanRoot 'assets'
+$fanWebFolder=Join-Path $fanRoot 'src\assets'
 $fanInstallerFolder=Join-Path $fanRoot 'installer\assets'
 New-Item -ItemType Directory -Force -Path $fanNativeFolder,$fanWebFolder,$fanInstallerFolder | Out-Null
 

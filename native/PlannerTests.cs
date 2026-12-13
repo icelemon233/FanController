@@ -11,23 +11,31 @@ namespace CinnaFanCon
         {
             var frame=DemoData.Create();var now=frame.Time;
             var plan=CoolingPlanner.Create(frame,"均衡",new List<FanProfile>(),now);
-            Assert(plan.Profiles.Count==3,"legacy planner keeps GPU driver automatic by default");
+            Assert(plan.Profiles.Count==4,"an explicit one-click choice includes a recognized GPU");
             Assert(plan.Profiles[0].Source=="group/cpu","CPU fan uses CPU temperature");
             Assert(plan.Profiles[1].Source=="group/mix" && plan.Profiles[2].Source=="group/mix","case fans use the higher CPU/GPU temperature");
-            Assert(plan.Skipped.Any(p=>p.Id=="demo/3"),"GPU idle-stop settings are preserved");
+            Assert(plan.Profiles.Last().Source=="group/gpu" && plan.Profiles.Last().Role=="GPU","GPU is driven by its own group");
             Assert(frame.Channels.All(c=>!c.Owned),"planning itself never acquires hardware");
             var saved=plan.Profiles.Select(p=>p.Clone()).ToList();saved[0].Minimum=48;saved[1].Excluded=true;
             plan=CoolingPlanner.Create(frame,"静音",saved,now);
-            Assert(plan.Profiles.Count==2 && plan.Skipped.Count==2,"excluded fan remains outside smart control");
+            Assert(plan.Profiles.Count==3 && plan.Skipped.Count==1,"excluded fan remains outside smart control");
             Assert(plan.Profiles.First(p=>p.Id==saved[0].Id).Minimum==48,"calibrated minimum preserved across presets");
             frame.Sensors.RemoveAll(s=>s.Group=="CPU");plan=CoolingPlanner.Create(frame,"均衡",new List<FanProfile>(),now);
-            Assert(plan.Profiles.Count==0,"missing CPU sensor cannot activate motherboard fans and GPU remains automatic");
+            Assert(plan.Profiles.Count==1 && plan.Profiles[0].Role=="GPU","no CPU access is needed for an explicitly selected GPU preset");
             frame=DemoData.Create();frame.Sensors.RemoveAll(s=>s.Group=="GPU");plan=CoolingPlanner.Create(frame,"均衡",new List<FanProfile>(),now);
             Assert(plan.Profiles.Count==3 && plan.Profiles.All(p=>p.Source=="group/cpu"),"CPU-only machine needs no manual sensor pairing");
             frame=DemoData.Create();frame.Channels[1].Name="AIO Pump";plan=CoolingPlanner.Create(frame,"均衡",new List<FanProfile>(),now);
-            Assert(plan.Profiles.Count==2 && plan.Skipped.Any(s=>s.Reason.Contains("水泵")),"pump is not silently included in a fan preset");
+            Assert(plan.Profiles.Count==3 && plan.Skipped.Any(s=>s.Reason.Contains("水泵")),"pump is not silently included in a fan preset");
             plan=CoolingPlanner.Create(DemoData.Create(),"均衡",new List<FanProfile>(),now.AddSeconds(5));
             Assert(plan.Profiles.Count==0,"stale readings cannot start smart control");
+            foreach(var mode in new[]{"静音","均衡","强冷"})
+            {
+                var presetFrame=DemoData.Create();
+                var choices=CoolingPlanner.Create(presetFrame,mode,saved,presetFrame.Time);
+                Assert(choices.Profiles.All(p=>p.Points.Last().Duty==100 && p.RiseSeconds>0 && p.FallSeconds>p.RiseSeconds && p.Validate()==null),"preset thermal envelope");
+                Assert(choices.Profiles.All(p=>p.Id!=saved[1].Id) && choices.Profiles[0].Minimum>=48,"excluded and calibrated fans respected");
+            }
+            Assert(saved[0].Points[1].Duty==47,"presets cannot overwrite a custom curve");
             var original=saved[0];Assert(original.Clone().Minimum==48,"profile clone retains calibrated floor");
             var json=Wire.Encode(new WireMessage {Type="command",Id="test",Action="apply",Profile=saved[1]});
             Assert(Wire.Decode(json).Profile.Excluded==true,"profile exclusion survives bridge serialization");
@@ -35,7 +43,7 @@ namespace CinnaFanCon
             frame.Channels[1].Name="Fan #1";
             Assert(CoolingPlanner.Role(frame.Channels[1])=="Unknown","generic ports are not assumed to be case fans");
             plan=CoolingPlanner.Create(frame,"静音",new List<FanProfile>(),now);
-            Assert(plan.Profiles.Count==2,"anonymous ports remain unchanged");
+            Assert(plan.Profiles.Count==3,"anonymous ports remain unchanged");
             var explicitProfile=new FanProfile {Id="demo/1",Name="Case",Role="Case",Mode=FanMode.Curve,Source="group/mix",Minimum=47,RiseSeconds=5,FallSeconds=30,Points=FanProfile.Preset("静音")};
             Assert(CoolingPlanner.ValidateExplicit(frame,new[]{explicitProfile},now)==null,"explicitly identified port accepts exact reviewed parameters");
             Assert(explicitProfile.Minimum==47 && explicitProfile.Points[0].Duty==30,"validation never regenerates reviewed settings");
@@ -70,7 +78,7 @@ namespace CinnaFanCon
             string largeJson=Wire.Encode(large);
             Assert(largeJson.Length>65536 && Wire.Decode(largeJson).Snapshot.Channels.Count==64,"bounded wire packets accommodate both saved and actual profiles for 64 channels");
             try {Wire.Decode(new string(' ',Wire.MaximumMessageLength+1));Assert(false,"oversized packet must fail");}catch(System.IO.InvalidDataException) { }
-            return "PASS  Quiet-first inclusion, explicit roles, GPU automatic, pump and unknown-port exclusion, exact plan validation, stale/missing sensors, duplicate and removed channels, wire round-trip and legacy profiles.\r\n";
+            return "PASS  Role-specific presets, explicit roles, independent GPU, pump and unknown-port exclusion, exact plan validation, stale/missing sensors, duplicate and removed channels, wire round-trip and legacy profiles.\r\n";
         }
     }
 }

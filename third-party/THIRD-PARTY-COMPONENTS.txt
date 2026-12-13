@@ -1,4 +1,4 @@
-Third-party components used by FanController 0.4.5
+Third-party components used by FanController 1.2.1
 
 LibreHardwareMonitor 0.9.6 -- MPL-2.0
 Source: https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/tree/3d331e3370efb858411f19511373eff65a218701
@@ -42,9 +42,12 @@ PawnIO official signed installer 2.2.0 is downloaded on user request and is not 
 https://github.com/namazso/PawnIO.Setup/releases/tag/2.2.0
 Installer SHA-256: 1F519A22E47187F70A1379A48CA604981C4FCF694F4E65B734AAA74A9FBA3032
 
-Microsoft.Web.WebView2 SDK 1.0.4258.31
-Source and terms: https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.4258.31
-See Microsoft-WebView2-LICENSE.txt.
+Electron 45.0.0 -- MIT; Chromium and bundled components retain their original notices.
+Source: https://github.com/electron/electron
+The Electron distribution includes LICENSE.electron.txt and LICENSES.chromium.html.
+
+classic-level 3.0.0 -- MIT; its bundled LevelDB implementation retains its BSD license.
+Source: https://github.com/Level/classic-level
 
 Ant Design 6.6.6, React 19.3.1, React DOM 19.3.1, Ant Design Icons 6.3.4 and transitive frontend dependencies.
 Their original license texts are in Frontend-THIRD-PARTY-LICENSES.txt.
@@ -52,7 +55,8 @@ https://ant.design/
 https://github.com/ant-design/ant-design
 https://github.com/facebook/react
 
-NSIS 3.13 builds the Windows installer and supplies its setup/uninstall engine.
+Inno Setup 7.1.0 supplies the Windows setup and uninstall engine.
+Source and terms: https://github.com/jrsoftware/issrc/tree/is-7_1_0
 Source, release and license: https://nsis.sourceforge.io/Download
 The original license text is in NSIS-LICENSE.txt, including the LZMA linking exception.
 Build archive SHA-256: BA63DFFC4410EE89193E1CB5A41989991BD77C61068DA17E3156D136B7B0B3D8
