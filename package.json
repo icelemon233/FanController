@@ -46,7 +46,7 @@
     "pnpm": "11.25.0"
   },
   "author": "Cinna",
-  "version": "1.5.1",
+  "version": "1.6.1",
   "description": "FanController Windows desktop application",
   "main": "desktop/main.cjs",
   "license": "UNLICENSED",
@@ -78,10 +78,10 @@
         "to": "native",
         "filter": [
           "FanController.Bridge.exe",
-          "FanController 风扇控制.exe",
+          "FanController - 主板风扇控制.exe",
           "*.dll",
           "FanController.Bridge.exe.config",
-          "FanController 风扇控制.exe.config"
+          "FanController - 主板风扇控制.exe.config"
         ]
       },
       {

@@ -8,7 +8,7 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 
-[assembly:System.Reflection.AssemblyTitle("FanController 风扇控制")]
+[assembly:System.Reflection.AssemblyTitle("FanController - 主板风扇控制")]
 [assembly:System.Reflection.AssemblyDescription("读取温度和转速，按已确认的设置调节风扇")]
 [assembly:System.Reflection.AssemblyProduct("FanController")]
 [assembly:System.Reflection.AssemblyCompany("Cinna")]

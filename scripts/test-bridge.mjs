@@ -176,7 +176,7 @@ if (fixtureName) {
   for (const file of await fs.readdir(native)) {
     if (/\.(?:exe|dll|config)$/.test(file)) await fs.copyFile(path.join(native, file), path.join(fixture, file));
   }
-  await fs.copyFile(path.resolve(fixtureName), path.join(fixture, 'FanController 风扇控制.exe'));
+  await fs.copyFile(path.resolve(fixtureName), path.join(fixture, 'FanController - 主板风扇控制.exe'));
   await fs.writeFile(path.join(fixture, 'fixture-mode.txt'), 'RefuseStop');
   const refusing = new NativeClient(fixture, path.join(fixture, 'data'), true);
   refusing.on('offline', () => {});

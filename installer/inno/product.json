@@ -25,6 +25,7 @@
   "RequiresWebView2": false,
   "BackgroundExecutables": [
     "native/FanController.Bridge.exe",
+    "native/FanController - 主板风扇控制.exe",
     "native/FanController 风扇控制.exe",
     "native/FanController.Worker.exe",
     "FanController.Worker.exe",
